@@ -15,6 +15,11 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = null;
+});
+
 builder.Configuration.AddJsonFile("appsettings.Development.private.json", optional: true, reloadOnChange: true);
 
 builder.Host.UseSerilog((context, services, configuration) => configuration
