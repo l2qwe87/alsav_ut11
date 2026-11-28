@@ -8,9 +8,16 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+    parameters {
+        string(
+            name: 'SOURCE_BRANCH',
+            defaultValue: 'main',
+            description: 'Ветка исходного кода для сборки'
+        )
+    }
+
     environment {
         REPO_URL       = 'https://github.com/l2qwe87/alsav_ut11.git'
-        BRANCH         = 'main'
         APP_DIR        = 'alsav_gw'
         IMAGE_NAME     = 'alsav-gw'
         CONTAINER_NAME = 'alsav-api-gateway'
@@ -29,7 +36,7 @@ pipeline {
 
         stage('Clone') {
             steps {
-                git branch: "${BRANCH}", url: "${REPO_URL}"
+                git branch: "${params.SOURCE_BRANCH}", url: "${REPO_URL}"
             }
         }
 
