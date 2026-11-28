@@ -144,11 +144,14 @@ Gateway публикует метрики в формате Prometheus по ад
 - `process_cpu_seconds_total` — процессное время CPU;
 - `process_working_set_bytes` и `process_private_memory_bytes` — потребление памяти процессом.
 
+Для `/clientApi/*` в HTTP-метрики добавлены метки `client_id` и `api_key_id`. В `api_key_id` указывается ID ключа из БД, сам ключ в метрики не попадает. Для неавторизованных и остальных запросов значения меток равны `-`.
+
 Примеры запросов Prometheus:
 
 ```promql
-sum(rate(http_requests_received_total[5m])) by (code)
-histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+sum by (client_id) (rate(http_requests_received_total{client_id!="-"}[5m]))
+sum by (client_id, api_key_id) (rate(http_requests_received_total[5m]))
+histogram_quantile(0.95, sum by (le, client_id) (rate(http_request_duration_seconds_bucket{client_id!="-"}[5m])))
 rate(process_cpu_seconds_total[5m])
 process_working_set_bytes
 ```

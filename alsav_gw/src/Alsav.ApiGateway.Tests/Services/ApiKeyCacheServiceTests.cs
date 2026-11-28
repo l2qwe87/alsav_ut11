@@ -81,6 +81,20 @@ public sealed class ApiKeyCacheServiceTests : IDisposable
         Assert.Equal(2, _service.KeyCount);
     }
 
+    [Fact]
+    public async Task GetIdentity_ReturnsIdAndClientId()
+    {
+        await _service.StartAsync(CancellationToken.None);
+        await _service.UpsertAsync([new ApiKeyEntity { Key = "k1", ClientId = "client-1", CreatedAt = DateTimeOffset.UtcNow }]);
+
+        var identity = _service.GetIdentity(" k1 ");
+
+        Assert.NotNull(identity);
+        Assert.True(identity.Id > 0);
+        Assert.Equal("client-1", identity.ClientId);
+        Assert.Null(_service.GetIdentity("missing"));
+    }
+
     public void Dispose()
     {
         _provider.Dispose();

@@ -16,8 +16,8 @@ public sealed class ApiKeyValidationMiddlewareTests
             Mock.Of<IServiceScopeFactory>(),
             NullLogger<ApiKeyCacheService>.Instance);
 
-        mock.Setup(cache => cache.IsValidKey(validKey)).Returns(true);
-        mock.Setup(cache => cache.IsValidKey(It.Is<string?>(key => key != validKey))).Returns(false);
+        mock.Setup(cache => cache.GetIdentity(validKey)).Returns(new ApiKeyIdentity(42, "client-1"));
+        mock.Setup(cache => cache.GetIdentity(It.Is<string?>(key => key != validKey))).Returns((ApiKeyIdentity?)null);
 
         return mock.Object;
     }
@@ -90,6 +90,13 @@ public sealed class ApiKeyValidationMiddlewareTests
 
         Assert.True(nextCalled());
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+
+        var identity = ApiKeyValidationMiddleware.GetIdentity(context);
+        Assert.NotNull(identity);
+        Assert.Equal(42, identity.Id);
+        Assert.Equal("client-1", identity.ClientId);
+        Assert.Equal("client-1", ApiKeyValidationMiddleware.GetClientIdLabel(context));
+        Assert.Equal("42", ApiKeyValidationMiddleware.GetApiKeyIdLabel(context));
     }
 
     [Fact]

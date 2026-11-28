@@ -165,7 +165,12 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseRouting();
-app.UseHttpMetrics(options => options.ReduceStatusCodeCardinality());
+app.UseHttpMetrics(options =>
+{
+    options.ReduceStatusCodeCardinality();
+    options.AddCustomLabel("client_id", ApiKeyValidationMiddleware.GetClientIdLabel);
+    options.AddCustomLabel("api_key_id", ApiKeyValidationMiddleware.GetApiKeyIdLabel);
+});
 
 app.UseMiddleware<TraceIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
