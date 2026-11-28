@@ -91,6 +91,8 @@ dotnet run --project src/Alsav.ApiGateway/Alsav.ApiGateway.csproj
 | `InternalApi:SecretKey` | `InternalApi__SecretKey` | Секрет для внутренних endpoint’ов (`X-Internal-Secret`) |
 | `ConnectionStrings:GatewayDb` | `ConnectionStrings__GatewayDb` | SQLite БД (`api_keys`, сырые данные) |
 | `StockCalculation:DefaultWarehouse` | `StockCalculation__DefaultWarehouse` | Склад по умолчанию для расчёта |
+| `SeqMetrics:Endpoint` | `SeqMetrics__Endpoint` | OTLP endpoint Seq для метрик |
+| `SeqMetrics:ApiKey` | `SeqMetrics__ApiKey` | API-ключ Seq для метрик; без него экспорт отключён |
 
 Для локальной отладки можно создать `appsettings.Development.private.json` (игнорируется git).
 
@@ -126,11 +128,32 @@ TraceId = "<trace_id>"
 Для Jenkins нужны два string credential:
 
 - `alsav-seq-admin-password` — пароль администратора Seq; Jenkins превращает его в hash и передаёт `SEQ_FIRSTRUN_ADMINPASSWORDHASH`, поэтому Seq не требует смену пароля при первом входе;
-- `alsav-seq-ingestion-key` — API-ключ Seq для отправки логов gateway (создаётся один раз в Seq: Settings → API Keys).
+- `alsav-seq-ingestion-key` — API-ключ Seq для отправки логов и метрик gateway (создаётся один раз в Seq: Settings → API Keys).
 
 Если том `alsav_seq_data` уже создан с прежним `SEQ_FIRSTRUN_ADMINPASSWORD`, требование смены пароля сохранится. Чтобы применить hash и оставить пароль из секрета, удалите том и перезапустите пайплайн.
 
 Gateway получает sink через переменные окружения: `Serilog__Using__1`, `Serilog__WriteTo__1__Name`, `Serilog__WriteTo__1__Args__serverUrl` и `Serilog__WriteTo__1__Args__apiKey`.
+
+### Метрики в Seq
+
+Gateway отправляет метрики в Seq по OTLP/HTTP (`http/protobuf`), отдельного endpoint `/metrics` больше нет. В рабочем окружении `Jenkinsfile.alsav_gw` передаёт контейнеру `SeqMetrics__Endpoint=http://seq/ingest/otlp/v1/metrics` и `SeqMetrics__ApiKey` из credential `alsav-seq-ingestion-key`. Экспорт выполняется каждые 10 секунд с delta temporality; тот же API-ключ Seq используется для логов и метрик.
+
+Метрики доступны в Seq → Metrics (`http://192.168.0.2:5341/`). Полезные фильтры:
+
+```text
+@Resource.service.name = 'alsav-api-gateway'
+@Scope.name = 'Alsav.ApiGateway'
+client_id = 'client-metrics'
+```
+
+Доступные метрики:
+
+- `http.server.request.count` — количество HTTP-запросов;
+- `http.server.request.duration` — гистограмма времени выполнения запросов в секундах;
+- `process.cpu.time` — время CPU, использованное процессом;
+- `process.memory.working_set` и `process.memory.private_bytes` — потребление памяти процессом.
+
+HTTP-метрики имеют атрибуты `http.request.method`, `http.response.status_code`, `http.route`, `client_id` и `api_key_id`. В `api_key_id` указывается ID ключа из БД, сам ключ в метрики не попадает. Для неавторизованных и остальных запросов значения меток равны `-`. В Seq можно сгруппировать метрики по `client_id` или `api_key_id` через Dimensions.
 
 ### Внутренние endpoint’ы (`X-Internal-Secret`)
 

@@ -113,6 +113,8 @@ pipeline {
                             -e Serilog__WriteTo__1__Name=Seq \
                             -e Serilog__WriteTo__1__Args__serverUrl="${SEQ_INGESTION_URL}" \
                             -e Serilog__WriteTo__1__Args__apiKey="${SEQ_INGESTION_KEY}" \
+                            -e SeqMetrics__Endpoint="${SEQ_INGESTION_URL}/ingest/otlp/v1/metrics" \
+                            -e SeqMetrics__ApiKey="${SEQ_INGESTION_KEY}" \
                             ${IMAGE_NAME}:latest
 
                         sleep 3

@@ -11,6 +11,10 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using OpenTelemetry;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +25,24 @@ builder.WebHost.ConfigureKestrel(options =>
 });
 
 builder.Configuration.AddJsonFile("appsettings.Development.private.json", optional: true, reloadOnChange: true);
+
+var seqMetricsEndpoint = builder.Configuration["SeqMetrics:Endpoint"];
+var seqMetricsApiKey = builder.Configuration["SeqMetrics:ApiKey"];
+if (!string.IsNullOrWhiteSpace(seqMetricsEndpoint) && !string.IsNullOrWhiteSpace(seqMetricsApiKey))
+{
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(resource => resource.AddService("alsav-api-gateway"))
+        .WithMetrics(metrics => metrics
+            .AddMeter(GatewayMetrics.MeterName)
+            .AddOtlpExporter((options, readerOptions) =>
+            {
+                options.Endpoint = new Uri(seqMetricsEndpoint);
+                options.Protocol = OtlpExportProtocol.HttpProtobuf;
+                options.Headers = $"X-Seq-ApiKey={seqMetricsApiKey}";
+                readerOptions.TemporalityPreference = MetricReaderTemporalityPreference.Delta;
+                readerOptions.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = 10_000;
+            }));
+}
 
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
@@ -73,6 +95,7 @@ builder.Services.AddHttpClient(StockSeedService.HttpClientName);
 builder.Services.AddSingleton<StockCacheService>();
 
 builder.Services.AddSingleton<ApiKeyCacheService>();
+builder.Services.AddSingleton<GatewayMetrics>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<ApiKeyCacheService>());
 builder.Services.AddHostedService<StockSeedService>();
 
@@ -162,6 +185,9 @@ using (var scope = app.Services.CreateScope())
     db.Database.ExecuteSqlRaw("""CREATE INDEX IF NOT EXISTS "IX_api_keys_ClientId" ON "api_keys" ("ClientId");""");
     db.Database.ExecuteSqlRaw("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_api_keys_Key" ON "api_keys" ("Key");""");
 }
+
+app.UseRouting();
+app.UseMiddleware<RequestMetricsMiddleware>();
 
 app.UseMiddleware<TraceIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

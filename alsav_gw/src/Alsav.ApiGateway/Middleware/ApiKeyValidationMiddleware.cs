@@ -1,3 +1,4 @@
+using System.Globalization;
 using Alsav.ApiGateway.Models;
 using Alsav.ApiGateway.Services;
 
@@ -15,6 +16,8 @@ public sealed class ApiKeyValidationMiddleware
 
     private const string ProtectedPath = "/clientApi";
     private const string SwaggerPath = "/clientApi/swagger";
+    private const string IdentityItemsKey = "Alsav.ApiKeyIdentity";
+    private const string UnknownLabel = "-";
 
     private readonly RequestDelegate _next;
     private readonly ApiKeyCacheService _apiKeyCache;
@@ -35,6 +38,15 @@ public sealed class ApiKeyValidationMiddleware
         _apiKeyCache = apiKeyCache;
         _logger = logger;
     }
+
+    public static ApiKeyIdentity? GetIdentity(HttpContext context) =>
+        context.Items.TryGetValue(IdentityItemsKey, out var value) ? value as ApiKeyIdentity : null;
+
+    public static string GetClientIdLabel(HttpContext context) =>
+        GetIdentity(context)?.ClientId ?? UnknownLabel;
+
+    public static string GetApiKeyIdLabel(HttpContext context) =>
+        GetIdentity(context)?.Id.ToString(CultureInfo.InvariantCulture) ?? UnknownLabel;
 
     /// <summary>
     /// Обрабатывает HTTP-запрос.
@@ -67,8 +79,8 @@ public sealed class ApiKeyValidationMiddleware
             return;
         }
 
-        var apiKey = headerValues[0];
-        if (string.IsNullOrWhiteSpace(apiKey) || !_apiKeyCache.IsValidKey(apiKey))
+        var identity = _apiKeyCache.GetIdentity(headerValues[0]);
+        if (identity is null)
         {
             _logger.LogWarning(
                 "Rejected request with invalid API key. Method: {Method}, Path: {Path}, RemoteIp: {RemoteIp}, TraceId: {TraceId}.",
@@ -81,6 +93,7 @@ public sealed class ApiKeyValidationMiddleware
             return;
         }
 
+        context.Items[IdentityItemsKey] = identity;
         await _next(context);
     }
 
