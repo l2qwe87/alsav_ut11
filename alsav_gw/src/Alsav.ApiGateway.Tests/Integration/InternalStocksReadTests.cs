@@ -134,6 +134,69 @@ public sealed class InternalStocksReadTests
     }
 
     [Fact]
+    public async Task ExplanationEndpoint_ShowsAssemblyNodeAndMaterialRawStock()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-explanation-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+        var snapshotDate = new DateTimeOffset(2026, 11, 21, 8, 0, 0, TimeSpan.Zero);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GatewayDbContext>();
+            db.Database.EnsureCreated();
+            db.ProductCompositions.Add(new ProductCompositionEntity
+            {
+                Warehouse = "WH",
+                ProductArticle = "prod1",
+                ComponentArticle = "mat1",
+                QuantityPerUnit = 2
+            });
+            db.StockSnapshots.Add(new StockSnapshotEntity
+            {
+                SnapshotDate = snapshotDate,
+                Warehouse = "WH",
+                Article = "mat1",
+                Barcode = "",
+                Name = "Material 1",
+                Unit = "шт",
+                Type = "Материал",
+                Price = 0,
+                InStock = 5,
+                ReservedInWarehouse = 0,
+                ReservedForOrder = 0,
+                PaidUnsecuredDemand = 0
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+
+        var resp = await client.GetAsync("/api/internal/v1/stocks/explanation?article=prod1");
+        var body = await resp.Content.ReadFromJsonAsync<StockCalculationExplanationResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var item = Assert.Single(body!.Data);
+        Assert.Equal("prod1", item.Article);
+        Assert.Equal(2m, item.CalculatedStock);
+        Assert.False(item.Calculation.HasRawSnapshot);
+        Assert.True(item.Calculation.IsAssemblyNode);
+        Assert.Equal("AssemblyNode", item.Calculation.NodeKind);
+        Assert.Equal(0m, item.Calculation.FromSelf);
+        Assert.Equal(2m, item.Calculation.FromComponents);
+
+        var component = Assert.Single(item.Calculation.Components);
+        Assert.Equal("mat1", component.Article);
+        Assert.Equal(2m, component.QuantityPerUnit);
+        Assert.Equal(5m, component.RawInStock);
+        Assert.Equal(5m, component.RawAvailable);
+        Assert.True(component.HasRawSnapshot);
+        Assert.False(component.IsAssemblyNode);
+        Assert.Equal("Material", component.NodeKind);
+        Assert.Equal(2m, component.CanBuild);
+    }
+
+    [Fact]
     public async Task PreparedEndpoint_ReturnsUnauthorized_WithoutSecret()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-unauthorized-{Guid.NewGuid():N}.db");

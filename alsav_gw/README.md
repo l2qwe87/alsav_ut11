@@ -185,6 +185,11 @@ HTTP-метрики имеют атрибуты `http.request.method`, `http.res
 #### `GET /api/internal/v1/stocks/difference`
 Возвращает только позиции, у которых расчётный остаток отличается от готового. Сравнение выполняется по `article|characteristic|series`. Поле `difference` равно `calculatedStock - preparedStock`; если позиция есть только в одном источнике, значение другого источника равно `null`. Поддерживает те же фильтры и пагинацию, а также необязательный `warehouse`.
 
+#### `GET /api/internal/v1/stocks/explanation`
+Раскрывает дерево расчёта остатка. Фильтры: `article`, `characteristic`, `series`, `warehouse`; пагинация `limit` (по умолчанию 100, максимум 500) и `offset`.
+
+В ответе для каждой позиции указаны `CalculatedStock`, сырой остаток, резервы и спрос, а также вложенные `Components`. Для компонентов-материалов показаны `QuantityPerUnit`, `RawInStock`, `RawAvailable` и `CanBuild`. Узлы, которых нет в сырых остатках, отмечены `IsAssemblyNode: true` и `NodeKind: "AssemblyNode"`; узлы, одновременно присутствующие в сырых остатках и имеющие состав, имеют `NodeKind: "AssemblyWithRawStock"`.
+
 #### `GET /api/internal/v1/api-keys`
 Возвращает список API-ключей.
 

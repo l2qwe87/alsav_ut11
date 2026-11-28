@@ -17,6 +17,8 @@ public sealed class StocksReadController : ControllerBase
 
     private const int DefaultLimit = 1000;
     private const int MaxLimit = 5000;
+    private const int DefaultExplanationLimit = 100;
+    private const int MaxExplanationLimit = 500;
 
     private readonly StockCacheService _stockCache;
     private readonly StockCalculationService _calculationService;
@@ -166,6 +168,67 @@ public sealed class StocksReadController : ControllerBase
             Math.Clamp(limit <= 0 ? DefaultLimit : limit, 1, MaxLimit));
 
         return Ok(response);
+    }
+
+    [HttpGet("explanation")]
+    [ProducesResponseType(typeof(StockCalculationExplanationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<StockCalculationExplanationResponse>> GetCalculationExplanation(
+        [FromQuery] string? article,
+        [FromQuery] string? characteristic,
+        [FromQuery] string? series,
+        [FromQuery] string? warehouse,
+        [FromQuery] int limit = DefaultExplanationLimit,
+        [FromQuery] int offset = 0,
+        CancellationToken ct = default)
+    {
+        if (!IsSecretValid())
+        {
+            _logger.LogWarning(
+                "Rejected calculation explanation request with invalid internal secret. RemoteIp: {RemoteIp}.",
+                HttpContext.Connection.RemoteIpAddress);
+
+            return Unauthorized(new ErrorResponse("Invalid or missing X-Internal-Secret header"));
+        }
+
+        var effectiveLimit = Math.Clamp(limit <= 0 ? DefaultExplanationLimit : limit, 1, MaxExplanationLimit);
+        var effectiveOffset = Math.Max(offset, 0);
+        var result = await _calculationService.ExplainAsync(warehouse, ct);
+
+        var hasFilters = !string.IsNullOrWhiteSpace(article)
+            || !string.IsNullOrWhiteSpace(characteristic)
+            || !string.IsNullOrWhiteSpace(series);
+
+        IEnumerable<StockCalculationExplanationItem> source = result.Data;
+        var total = result.Total;
+
+        if (hasFilters)
+        {
+            var filtered = result.Data
+                .Where(x => Matches(x.Article, article)
+                    && Matches(x.Characteristic, characteristic)
+                    && Matches(x.Series, series))
+                .ToArray();
+            source = filtered;
+            total = filtered.Length;
+        }
+
+        var page = source.Skip(effectiveOffset).Take(effectiveLimit).ToArray();
+
+        _logger.LogDebug(
+            "Calculation explanation requested. Total: {Total}, Returned: {Returned}, Offset: {Offset}, Limit: {Limit}.",
+            total,
+            page.Length,
+            effectiveOffset,
+            effectiveLimit);
+
+        return Ok(new StockCalculationExplanationResponse(
+            result.Warehouse,
+            result.SnapshotDate,
+            page,
+            total,
+            effectiveLimit,
+            effectiveOffset));
     }
 
     private bool IsSecretValid()
