@@ -26,9 +26,7 @@ pipeline {
         SEQ_CONTAINER_NAME = 'alsav-seq'
         SEQ_IMAGE          = 'datalust/seq:latest'
         SEQ_VOLUME         = 'alsav_seq_data'
-        SEQ_HOST_PORT      = '5341'
         SEQ_INGESTION_URL  = 'http://seq'
-        SEQ_PUBLIC_URL     = 'https://93.123.178.106/seq/'
         ONEC_URL          = 'http://1c-server:8000/ut11'   // ← ut11 = имя публикации вашей базы
     }
 
@@ -66,11 +64,11 @@ pipeline {
                         docker run -d \
                             --name ${SEQ_CONTAINER_NAME} \
                             --network ${DOCKER_NETWORK} \
+                            --network-alias seq \
                             --restart unless-stopped \
-                            -p 0.0.0.0:${SEQ_HOST_PORT}:80 \
                             -e ACCEPT_EULA=Y \
                             -e SEQ_FIRSTRUN_ADMINPASSWORD="${SEQ_ADMIN_PASSWORD}" \
-                            -e SEQ_API_CANONICALURI="${SEQ_PUBLIC_URL}" \
+                            -e SEQ_API_CANONICALURI="${SEQ_INGESTION_URL}/" \
                             -v ${SEQ_VOLUME}:/data \
                             ${SEQ_IMAGE}
 

@@ -113,11 +113,11 @@ dotnet run --project src/Alsav.ApiGateway/Alsav.ApiGateway.csproj
 docker logs alsav-api-gateway 2>&1 | grep "<trace_id>"
 ```
 
-### Seq UI и Jenkins
+### Seq и Jenkins
 
 В рабочем окружении логи дополнительно отправляются в Seq (`Serilog.Sinks.Seq`). Контейнер Seq поднимается пайплайном `Jenkinsfile.alsav_gw` в сети `alsav_net`, данные хранятся в Docker volume `alsav_seq_data`.
 
-UI доступен через nginx по адресу `https://93.123.178.106/seq/`. Поиск по trace id:
+Seq не публикуется на хост и не проксируется nginx. UI доступен только контейнерам в `alsav_net` по адресу `http://seq` (сетевой alias контейнера `alsav-seq`). Поиск по trace id:
 
 ```text
 TraceId = "<trace_id>"
