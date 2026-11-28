@@ -20,6 +20,7 @@ pipeline {
         IMAGE_NAME     = 'nginx-proxy-alsav'
         CONTAINER_NAME = 'nginx-proxy'
         SERVER_IP      = '93.123.178.106'
+        SEQ_UPSTREAM   = 'http://192.168.0.2:5341'
         SSL_VOLUME     = 'nginx_ssl_data'
         CERT_ORG       = 'ALSAV'
         CERT_OU        = 'IT Infrastructure'
@@ -87,6 +88,24 @@ server {
 
     location ^~ /clientApi/ {
         proxy_pass http://192.168.0.2:5080;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+
+        proxy_connect_timeout 30s;
+        proxy_read_timeout 120s;
+    }
+
+    location = /seq {
+        return 301 /seq/;
+    }
+
+    location ^~ /seq/ {
+        proxy_pass ${SEQ_UPSTREAM}/;
+        proxy_redirect / /seq/;
 
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
