@@ -61,13 +61,15 @@ pipeline {
 
                         docker rm -f ${SEQ_CONTAINER_NAME} 2>/dev/null || true
 
+                        SEQ_ADMIN_PASSWORD_HASH="$(printf '%s' "${SEQ_ADMIN_PASSWORD}" | docker run --rm -i -e ACCEPT_EULA=Y ${SEQ_IMAGE} config hash)"
+
                         docker run -d \
                             --name ${SEQ_CONTAINER_NAME} \
                             --network ${DOCKER_NETWORK} \
                             --network-alias seq \
                             --restart unless-stopped \
                             -e ACCEPT_EULA=Y \
-                            -e SEQ_FIRSTRUN_ADMINPASSWORD="${SEQ_ADMIN_PASSWORD}" \
+                            -e SEQ_FIRSTRUN_ADMINPASSWORDHASH="${SEQ_ADMIN_PASSWORD_HASH}" \
                             -e SEQ_API_CANONICALURI="${SEQ_INGESTION_URL}/" \
                             -v ${SEQ_VOLUME}:/data \
                             ${SEQ_IMAGE}

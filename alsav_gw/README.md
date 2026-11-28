@@ -125,8 +125,10 @@ TraceId = "<trace_id>"
 
 Для Jenkins нужны два string credential:
 
-- `alsav-seq-admin-password` — пароль администратора Seq (используется только при первом старте тома);
+- `alsav-seq-admin-password` — пароль администратора Seq; Jenkins превращает его в hash и передаёт `SEQ_FIRSTRUN_ADMINPASSWORDHASH`, поэтому Seq не требует смену пароля при первом входе;
 - `alsav-seq-ingestion-key` — API-ключ Seq для отправки логов gateway (создаётся один раз в Seq: Settings → API Keys).
+
+Если том `alsav_seq_data` уже создан с прежним `SEQ_FIRSTRUN_ADMINPASSWORD`, требование смены пароля сохранится. Чтобы применить hash и оставить пароль из секрета, удалите том и перезапустите пайплайн.
 
 Gateway получает sink через переменные окружения: `Serilog__Using__1`, `Serilog__WriteTo__1__Name`, `Serilog__WriteTo__1__Args__serverUrl` и `Serilog__WriteTo__1__Args__apiKey`.
 
