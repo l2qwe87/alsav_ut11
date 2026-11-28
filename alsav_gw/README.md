@@ -182,6 +182,9 @@ HTTP-метрики имеют атрибуты `http.request.method`, `http.res
 #### `GET /api/internal/v1/stocks/calculated`
 Возвращает остатки, рассчитанные по сырым данным. Поддерживает те же фильтры и пагинацию, а также `warehouse`; если склад не указан, используется `StockCalculation:DefaultWarehouse`. Формат ответа совпадает с `GET /clientApi/stocks`.
 
+#### `GET /api/internal/v1/stocks/difference`
+Возвращает только позиции, у которых расчётный остаток отличается от готового. Сравнение выполняется по `article|characteristic|series`. Поле `difference` равно `calculatedStock - preparedStock`; если позиция есть только в одном источнике, значение другого источника равно `null`. Поддерживает те же фильтры и пагинацию, а также необязательный `warehouse`.
+
 #### `GET /api/internal/v1/api-keys`
 Возвращает список API-ключей.
 

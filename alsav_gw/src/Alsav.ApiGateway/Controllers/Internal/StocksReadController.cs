@@ -119,6 +119,55 @@ public sealed class StocksReadController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("difference")]
+    [ProducesResponseType(typeof(StocksDifferenceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<StocksDifferenceResponse>> GetStocksDifference(
+        [FromQuery] string? article,
+        [FromQuery] string? barcode,
+        [FromQuery] string? name,
+        [FromQuery] string? warehouse,
+        [FromQuery] int limit = DefaultLimit,
+        [FromQuery] int offset = 0,
+        CancellationToken ct = default)
+    {
+        if (!IsSecretValid())
+        {
+            _logger.LogWarning(
+                "Rejected stocks difference request with invalid internal secret. RemoteIp: {RemoteIp}.",
+                HttpContext.Connection.RemoteIpAddress);
+
+            return Unauthorized(new ErrorResponse("Invalid or missing X-Internal-Secret header"));
+        }
+
+        var prepared = _stockCache.GetAll();
+        var preparedLastUpdate = _stockCache.GetLastUpdateTime();
+        var calculated = await _calculationService.CalculateAsync(warehouse, ct);
+        var calculatedAt = DateTimeOffset.UtcNow;
+
+        var response = BuildDifferenceResponse(
+            prepared,
+            calculated,
+            preparedLastUpdate,
+            calculatedAt,
+            article,
+            barcode,
+            name,
+            limit,
+            offset);
+
+        _logger.LogDebug(
+            "Stocks difference requested. Prepared: {PreparedCount}, Calculated: {CalculatedCount}, Differences: {DifferenceCount}, Returned: {Returned}, Offset: {Offset}, Limit: {Limit}.",
+            prepared.Count,
+            calculated.Count,
+            response.Total,
+            response.Data.Count,
+            Math.Max(offset, 0),
+            Math.Clamp(limit <= 0 ? DefaultLimit : limit, 1, MaxLimit));
+
+        return Ok(response);
+    }
+
     private bool IsSecretValid()
     {
         if (!Request.Headers.TryGetValue(SecretHeaderName, out var values) || values.Count == 0)
@@ -166,6 +215,98 @@ public sealed class StocksReadController : ControllerBase
 
         var page = source.Skip(effectiveOffset).Take(effectiveLimit).ToArray();
         return new StocksResponse(page, total, lastUpdate);
+    }
+
+    private static StocksDifferenceResponse BuildDifferenceResponse(
+        IReadOnlyCollection<StockItem> prepared,
+        IReadOnlyCollection<StockItem> calculated,
+        DateTimeOffset preparedLastUpdate,
+        DateTimeOffset calculatedAt,
+        string? article,
+        string? barcode,
+        string? name,
+        int limit,
+        int offset)
+    {
+        var effectiveLimit = Math.Clamp(limit <= 0 ? DefaultLimit : limit, 1, MaxLimit);
+        var effectiveOffset = Math.Max(offset, 0);
+
+        var preparedByKey = new Dictionary<string, StockItem>(StringComparer.Ordinal);
+        foreach (var item in prepared)
+        {
+            preparedByKey[item.CompositeKey] = item;
+        }
+
+        var calculatedByKey = new Dictionary<string, StockItem>(StringComparer.Ordinal);
+        foreach (var item in calculated)
+        {
+            if (calculatedByKey.TryGetValue(item.CompositeKey, out var existing))
+            {
+                existing.Stock += item.Stock;
+                continue;
+            }
+
+            calculatedByKey.Add(item.CompositeKey, item);
+        }
+
+        var keys = new HashSet<string>(preparedByKey.Keys, StringComparer.Ordinal);
+        keys.UnionWith(calculatedByKey.Keys);
+
+        var differences = new List<StockDifferenceItem>();
+        foreach (var key in keys)
+        {
+            var hasPrepared = preparedByKey.TryGetValue(key, out var preparedItem);
+            var hasCalculated = calculatedByKey.TryGetValue(key, out var calculatedItem);
+            var preparedStock = hasPrepared ? preparedItem!.Stock : (decimal?)null;
+            var calculatedStock = hasCalculated ? calculatedItem!.Stock : (decimal?)null;
+            var difference = (calculatedStock ?? 0m) - (preparedStock ?? 0m);
+
+            if (hasPrepared && hasCalculated && difference == 0m)
+            {
+                continue;
+            }
+
+            var source = calculatedItem ?? preparedItem!;
+            differences.Add(new StockDifferenceItem(
+                source.Article,
+                source.Characteristic,
+                source.Series,
+                source.Barcode,
+                source.Unit,
+                source.Name,
+                source.Type,
+                source.Price,
+                preparedStock,
+                calculatedStock,
+                difference));
+        }
+
+        var hasFilters = !string.IsNullOrWhiteSpace(article)
+            || !string.IsNullOrWhiteSpace(barcode)
+            || !string.IsNullOrWhiteSpace(name);
+
+        IEnumerable<StockDifferenceItem> sourceItems = differences;
+        var total = differences.Count;
+
+        if (hasFilters)
+        {
+            var filtered = differences
+                .Where(x => Matches(x.Article, article)
+                    && Matches(x.Barcode, barcode)
+                    && Matches(x.Name, name))
+                .ToArray();
+            sourceItems = filtered;
+            total = filtered.Length;
+        }
+
+        var page = sourceItems.Skip(effectiveOffset).Take(effectiveLimit).ToArray();
+        return new StocksDifferenceResponse(
+            page,
+            total,
+            prepared.Count,
+            calculated.Count,
+            preparedLastUpdate,
+            calculatedAt);
     }
 
     private static List<StockItem> Filter(

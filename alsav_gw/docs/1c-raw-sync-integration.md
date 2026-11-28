@@ -180,9 +180,10 @@
 
 - `GET /api/internal/v1/stocks/prepared?limit=1000&offset=0` — готовые остатки из кэша;
 - `GET /api/internal/v1/stocks/calculated?limit=1000&offset=0` — расчёт по сырым данным;
-- `GET /api/internal/v1/stocks/calculated?warehouse=Склад%20адресного%20хранения` — расчёт для указанного склада.
+- `GET /api/internal/v1/stocks/calculated?warehouse=Склад%20адресного%20хранения` — расчёт для указанного склада;
+- `GET /api/internal/v1/stocks/difference` — только позиции, у которых расчётный остаток отличается от готового.
 
-Оба метода поддерживают фильтры `article`, `barcode`, `name` и возвращают формат `StocksResponse`, такой же как у внешнего endpoint’а.
+Первые два метода поддерживают фильтры `article`, `barcode`, `name` и возвращают формат `StocksResponse`, такой же как у внешнего endpoint’а. Метод `difference` сравнивает позиции по `article|characteristic|series` и возвращает `preparedStock`, `calculatedStock` и `difference = calculatedStock - preparedStock`. Если позиция есть только в одном источнике, значение другого источника равно `null`.
 
 ## 5. Ошибки
 

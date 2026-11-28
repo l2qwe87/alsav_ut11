@@ -73,6 +73,67 @@ public sealed class InternalStocksReadTests
     }
 
     [Fact]
+    public async Task DifferenceEndpoint_ReturnsOnlyItemsWithDifferentStock()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-difference-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+        await SeedAsync(factory, 10m, -3m, 999m);
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+
+        var resp = await client.GetAsync("/api/internal/v1/stocks/difference?article=A-CALC&limit=10&offset=0");
+        var body = await resp.Content.ReadFromJsonAsync<StocksDifferenceResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var item = Assert.Single(body!.Data);
+        Assert.Equal((decimal?)999m, item.PreparedStock);
+        Assert.Equal((decimal?)7m, item.CalculatedStock);
+        Assert.Equal(-992m, item.Difference);
+        Assert.Equal(1, body.Total);
+        Assert.Equal(1, body.PreparedCount);
+        Assert.Equal(1, body.CalculatedCount);
+    }
+
+    [Fact]
+    public async Task DifferenceEndpoint_ReturnsEmpty_WhenStocksMatch()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-equal-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+        await SeedAsync(factory, 10m, -3m, 7m);
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+
+        var resp = await client.GetAsync("/api/internal/v1/stocks/difference");
+        var body = await resp.Content.ReadFromJsonAsync<StocksDifferenceResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Empty(body!.Data);
+        Assert.Equal(0, body.Total);
+    }
+
+    [Fact]
+    public async Task DifferenceEndpoint_IncludesPreparedItemMissingInCalculation()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-missing-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+        await SeedAsync(factory, 10m, -3m, 7m, "A-PREPARED-ONLY");
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+
+        var resp = await client.GetAsync("/api/internal/v1/stocks/difference?article=A-PREPARED-ONLY");
+        var body = await resp.Content.ReadFromJsonAsync<StocksDifferenceResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var item = Assert.Single(body!.Data);
+        Assert.Equal((decimal?)2m, item.PreparedStock);
+        Assert.Null(item.CalculatedStock);
+        Assert.Equal(-2m, item.Difference);
+    }
+
+    [Fact]
     public async Task PreparedEndpoint_ReturnsUnauthorized_WithoutSecret()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-unauthorized-{Guid.NewGuid():N}.db");
@@ -87,7 +148,9 @@ public sealed class InternalStocksReadTests
     private static async Task SeedAsync(
         WebApplicationFactory<Program> factory,
         decimal inStock,
-        decimal? inStockDelta)
+        decimal? inStockDelta,
+        decimal preparedStock = 999m,
+        string? preparedOnlyArticle = null)
     {
         var snapshotDate = new DateTimeOffset(2026, 11, 21, 8, 0, 0, TimeSpan.Zero);
         using var scope = factory.Services.CreateScope();
@@ -130,16 +193,33 @@ public sealed class InternalStocksReadTests
         }
 
         await db.SaveChangesAsync();
-        scope.ServiceProvider.GetRequiredService<StockCacheService>().UpdateStocks([
+
+        var preparedItems = new List<StockItem>
+        {
             new StockItem
             {
-                Series = "S",
+                Series = "",
                 Type = "T",
                 Article = "A-CALC",
                 Name = "Cached",
                 Unit = "шт",
-                Stock = 999
+                Stock = preparedStock
             }
-        ]);
+        };
+
+        if (!string.IsNullOrWhiteSpace(preparedOnlyArticle))
+        {
+            preparedItems.Add(new StockItem
+            {
+                Series = "",
+                Type = "T",
+                Article = preparedOnlyArticle,
+                Name = "Prepared only",
+                Unit = "шт",
+                Stock = 2
+            });
+        }
+
+        scope.ServiceProvider.GetRequiredService<StockCacheService>().UpdateStocks(preparedItems);
     }
 }

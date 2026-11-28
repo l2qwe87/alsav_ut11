@@ -34,6 +34,27 @@ public sealed record StocksResponse(
     int Total,
     DateTimeOffset LastUpdate);
 
+public sealed record StockDifferenceItem(
+    string Article,
+    string Characteristic,
+    string Series,
+    string Barcode,
+    string Unit,
+    string Name,
+    string Type,
+    decimal Price,
+    decimal? PreparedStock,
+    decimal? CalculatedStock,
+    decimal Difference);
+
+public sealed record StocksDifferenceResponse(
+    IReadOnlyList<StockDifferenceItem> Data,
+    int Total,
+    int PreparedCount,
+    int CalculatedCount,
+    DateTimeOffset PreparedLastUpdate,
+    DateTimeOffset CalculatedAt);
+
 /// <summary>
 /// Ответ health-check.
 /// </summary>
