@@ -113,6 +113,25 @@ dotnet run --project src/Alsav.ApiGateway/Alsav.ApiGateway.csproj
 docker logs alsav-api-gateway 2>&1 | grep "<trace_id>"
 ```
 
+### Seq и Jenkins
+
+В рабочем окружении логи дополнительно отправляются в Seq (`Serilog.Sinks.Seq`). Контейнер Seq поднимается пайплайном `Jenkinsfile.alsav_gw` в сети `alsav_net`, данные хранятся в Docker volume `alsav_seq_data`.
+
+Seq доступен в LAN сервера по адресу `http://192.168.0.2:5341/`: пайплайн публикует порт только на интерфейсе `192.168.0.2`. Через nginx Seq не проксируется; для gateway внутри Docker сети остаётся адрес `http://seq` (сетевой alias контейнера `alsav-seq`). Поиск по trace id:
+
+```text
+TraceId = "<trace_id>"
+```
+
+Для Jenkins нужны два string credential:
+
+- `alsav-seq-admin-password` — пароль администратора Seq; Jenkins превращает его в hash и передаёт `SEQ_FIRSTRUN_ADMINPASSWORDHASH`, поэтому Seq не требует смену пароля при первом входе;
+- `alsav-seq-ingestion-key` — API-ключ Seq для отправки логов gateway (создаётся один раз в Seq: Settings → API Keys).
+
+Если том `alsav_seq_data` уже создан с прежним `SEQ_FIRSTRUN_ADMINPASSWORD`, требование смены пароля сохранится. Чтобы применить hash и оставить пароль из секрета, удалите том и перезапустите пайплайн.
+
+Gateway получает sink через переменные окружения: `Serilog__Using__1`, `Serilog__WriteTo__1__Name`, `Serilog__WriteTo__1__Args__serverUrl` и `Serilog__WriteTo__1__Args__apiKey`.
+
 ### Внутренние endpoint’ы (`X-Internal-Secret`)
 
 #### `POST /api/internal/v1/sync/stocks`
