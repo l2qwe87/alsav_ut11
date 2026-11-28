@@ -117,7 +117,7 @@ docker logs alsav-api-gateway 2>&1 | grep "<trace_id>"
 
 В рабочем окружении логи дополнительно отправляются в Seq (`Serilog.Sinks.Seq`). Контейнер Seq поднимается пайплайном `Jenkinsfile.alsav_gw` в сети `alsav_net`, данные хранятся в Docker volume `alsav_seq_data`.
 
-Seq не публикуется на хост и не проксируется nginx. UI доступен только контейнерам в `alsav_net` по адресу `http://seq` (сетевой alias контейнера `alsav-seq`). Поиск по trace id:
+Seq доступен в LAN сервера по адресу `http://192.168.0.2:5341/`: пайплайн публикует порт только на интерфейсе `192.168.0.2`. Через nginx Seq не проксируется; для gateway внутри Docker сети остаётся адрес `http://seq` (сетевой alias контейнера `alsav-seq`). Поиск по trace id:
 
 ```text
 TraceId = "<trace_id>"
