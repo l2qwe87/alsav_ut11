@@ -132,6 +132,27 @@ TraceId = "<trace_id>"
 
 Gateway получает sink через переменные окружения: `Serilog__Using__1`, `Serilog__WriteTo__1__Name`, `Serilog__WriteTo__1__Args__serverUrl` и `Serilog__WriteTo__1__Args__apiKey`.
 
+### Метрики Prometheus
+
+Gateway публикует метрики в формате Prometheus по адресу `http://192.168.0.2:5080/metrics`. Nginx этот путь не проксирует, метрики доступны только на порту gateway.
+
+Доступные метрики:
+
+- `http_requests_received_total` — количество запросов с метками `code`, `method`, `controller`, `action`, `endpoint`; коды группируются как `2xx`/`4xx`/`5xx`;
+- `http_request_duration_seconds_bucket` / `_sum` / `_count` — гистограмма времени выполнения запросов;
+- `http_requests_in_progress` — количество активных запросов;
+- `process_cpu_seconds_total` — процессное время CPU;
+- `process_working_set_bytes` и `process_private_memory_bytes` — потребление памяти процессом.
+
+Примеры запросов Prometheus:
+
+```promql
+sum(rate(http_requests_received_total[5m])) by (code)
+histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+rate(process_cpu_seconds_total[5m])
+process_working_set_bytes
+```
+
 ### Внутренние endpoint’ы (`X-Internal-Secret`)
 
 #### `POST /api/internal/v1/sync/stocks`

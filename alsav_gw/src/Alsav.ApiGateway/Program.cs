@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using Prometheus;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -163,6 +164,9 @@ using (var scope = app.Services.CreateScope())
     db.Database.ExecuteSqlRaw("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_api_keys_Key" ON "api_keys" ("Key");""");
 }
 
+app.UseRouting();
+app.UseHttpMetrics(options => options.ReduceStatusCodeCardinality());
+
 app.UseMiddleware<TraceIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging(options =>
@@ -218,6 +222,7 @@ app.UseSwaggerUI(options =>
 });
 
 app.MapControllers();
+app.MapMetrics();
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {
