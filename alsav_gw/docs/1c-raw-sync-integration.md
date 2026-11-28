@@ -176,6 +176,14 @@
 
 `stock` = рассчитанная **возможность собрать** (не физический остаток склада).
 
+Для раздельной проверки источников используйте внутренние endpoint’ы с `X-Internal-Secret`:
+
+- `GET /api/internal/v1/stocks/prepared?limit=1000&offset=0` — готовые остатки из кэша;
+- `GET /api/internal/v1/stocks/calculated?limit=1000&offset=0` — расчёт по сырым данным;
+- `GET /api/internal/v1/stocks/calculated?warehouse=Склад%20адресного%20хранения` — расчёт для указанного склада.
+
+Оба метода поддерживают фильтры `article`, `barcode`, `name` и возвращают формат `StocksResponse`, такой же как у внешнего endpoint’а.
+
 ## 5. Ошибки
 
 - `400 Bad Request` — пустой массив, отсутствующий payload/model binding.

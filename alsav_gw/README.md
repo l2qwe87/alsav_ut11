@@ -176,6 +176,12 @@ HTTP-метрики имеют атрибуты `http.request.method`, `http.res
 ]
 ```
 
+#### `GET /api/internal/v1/stocks/prepared`
+Возвращает готовые остатки из in-memory кэша. Поддерживает фильтры `article`, `barcode`, `name` и пагинацию `limit`, `offset`. Формат ответа совпадает с `GET /clientApi/stocks`.
+
+#### `GET /api/internal/v1/stocks/calculated`
+Возвращает остатки, рассчитанные по сырым данным. Поддерживает те же фильтры и пагинацию, а также `warehouse`; если склад не указан, используется `StockCalculation:DefaultWarehouse`. Формат ответа совпадает с `GET /clientApi/stocks`.
+
 #### `GET /api/internal/v1/api-keys`
 Возвращает список API-ключей.
 
