@@ -8,22 +8,36 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+    parameters {
+        string(
+            name: 'SOURCE_BRANCH',
+            defaultValue: 'main',
+            description: 'Ветка исходного кода для сборки'
+        )
+    }
+
     environment {
         REPO_URL       = 'https://github.com/l2qwe87/alsav_ut11.git'
-        BRANCH         = 'main'
         APP_DIR        = 'alsav_gw'
         IMAGE_NAME     = 'alsav-gw'
         CONTAINER_NAME = 'alsav-api-gateway'
         HOST_PORT      = '5080'
-        DOCKER_NETWORK = 'alsav_net'
-        ONEC_URL       = 'http://1c-server:8000/ut11'   // ← ut11 = имя публикации вашей базы
+        DOCKER_NETWORK    = 'alsav_net'
+        SEQ_CONTAINER_NAME = 'alsav-seq'
+        SEQ_IMAGE          = 'datalust/seq:latest'
+        SEQ_VOLUME         = 'alsav_seq_data'
+        SEQ_INGESTION_URL  = 'http://seq'
+        SEQ_HOST_IP        = '192.168.0.2'
+        SEQ_HOST_PORT      = '5341'
+        SEQ_UI_URL         = 'http://192.168.0.2:5341/'
+        ONEC_URL          = 'http://1c-server:8000/ut11'   // ← ut11 = имя публикации вашей базы
     }
 
     stages {
 
         stage('Clone') {
             steps {
-                git branch: "${BRANCH}", url: "${REPO_URL}"
+                git branch: "${params.SOURCE_BRANCH}", url: "${REPO_URL}"
             }
         }
 
@@ -35,11 +49,49 @@ pipeline {
             }
         }
 
+        stage('Ensure Seq') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'alsav-seq-admin-password', variable: 'SEQ_ADMIN_PASSWORD')
+                ]) {
+                    sh '''
+                        if ! docker volume inspect ${SEQ_VOLUME} >/dev/null 2>&1; then
+                            echo "Том ${SEQ_VOLUME} не найден. Создаем новый..."
+                            docker volume create ${SEQ_VOLUME}
+                        else
+                            echo "Том ${SEQ_VOLUME} уже существует."
+                        fi
+
+                        docker rm -f ${SEQ_CONTAINER_NAME} 2>/dev/null || true
+
+                        SEQ_ADMIN_PASSWORD_HASH="$(printf '%s' "${SEQ_ADMIN_PASSWORD}" | docker run --rm -i -e ACCEPT_EULA=Y ${SEQ_IMAGE} config hash)"
+
+                        docker run -d \
+                            --name ${SEQ_CONTAINER_NAME} \
+                            --network ${DOCKER_NETWORK} \
+                            --network-alias seq \
+                            --restart unless-stopped \
+                            -p ${SEQ_HOST_IP}:${SEQ_HOST_PORT}:80 \
+                            -e ACCEPT_EULA=Y \
+                            -e SEQ_FIRSTRUN_ADMINPASSWORDHASH="${SEQ_ADMIN_PASSWORD_HASH}" \
+                            -e SEQ_API_CANONICALURI="${SEQ_UI_URL}" \
+                            -v ${SEQ_VOLUME}:/data \
+                            ${SEQ_IMAGE}
+
+                        sleep 5
+                        docker ps --filter name=${SEQ_CONTAINER_NAME}
+                        docker logs --tail 15 ${SEQ_CONTAINER_NAME}
+                    '''
+                }
+            }
+        }
+
         stage('Recreate container') {
             steps {
                 withCredentials([
                     string(credentialsId: 'alsav-internal-api-secret', variable: 'INTERNAL_SECRET'),
-                    string(credentialsId: 'alsav-onec-internal-secret',  variable: 'ONEC_SECRET')
+                    string(credentialsId: 'alsav-onec-internal-secret',  variable: 'ONEC_SECRET'),
+                    string(credentialsId: 'alsav-seq-ingestion-key',     variable: 'SEQ_INGESTION_KEY')
                 ]) {
                     sh '''
                         docker rm -f ${CONTAINER_NAME} 2>/dev/null || true
@@ -55,6 +107,12 @@ pipeline {
                             -e OneCSettings__BaseUrl="${ONEC_URL}" \
                             -e OneCSettings__SyncIntervalMinutes=10 \
                             -e ReverseProxy__Clusters__onecCluster__Destinations__onec__Address="${ONEC_URL}" \
+                            -e Serilog__Using__1=Serilog.Sinks.Seq \
+                            -e Serilog__WriteTo__0__Name=Console \
+                            -e Serilog__WriteTo__0__Args__outputTemplate='[{Timestamp:HH:mm:ss} {Level:u3} TraceId={TraceId}] {Message:lj}{NewLine}{Exception}' \
+                            -e Serilog__WriteTo__1__Name=Seq \
+                            -e Serilog__WriteTo__1__Args__serverUrl="${SEQ_INGESTION_URL}" \
+                            -e Serilog__WriteTo__1__Args__apiKey="${SEQ_INGESTION_KEY}" \
                             ${IMAGE_NAME}:latest
 
                         sleep 3
