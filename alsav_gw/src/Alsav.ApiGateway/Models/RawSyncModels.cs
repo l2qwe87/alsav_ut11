@@ -14,6 +14,8 @@ public sealed class StockSnapshotItem
     public string Characteristic { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public string Type { get; set; } = string.Empty;
+    public bool? ActiveOnSite { get; set; }
+    public bool? OnePackage { get; set; }
     public decimal InStock { get; set; }
     public decimal ReservedInWarehouse { get; set; }
     public decimal ReservedForOrder { get; set; }

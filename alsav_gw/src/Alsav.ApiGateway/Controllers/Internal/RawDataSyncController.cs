@@ -50,6 +50,8 @@ public sealed class RawDataSyncController(
             Characteristic = x.Characteristic?.Trim() ?? string.Empty,
             Price = x.Price,
             Type = x.Type?.Trim() ?? string.Empty,
+            ActiveOnSite = x.ActiveOnSite,
+            OnePackage = x.OnePackage,
             InStock = x.InStock,
             ReservedInWarehouse = x.ReservedInWarehouse,
             ReservedForOrder = x.ReservedForOrder,
