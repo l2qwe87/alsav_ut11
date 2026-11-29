@@ -85,6 +85,17 @@ builder.Services
 
 var connectionString = builder.Configuration.GetConnectionString("GatewayDb")
     ?? "Data Source=gateway.db";
+var oneCConnectionString = builder.Configuration.GetConnectionString("OneC");
+if (!string.IsNullOrWhiteSpace(oneCConnectionString))
+{
+    builder.Configuration["OneC:ConnectionString"] = oneCConnectionString;
+}
+builder.Services
+    .AddOptions<OneCSettings>()
+    .Bind(builder.Configuration.GetSection(OneCSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<OneCQueryService>();
 builder.Services.AddDbContext<GatewayDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<StockCalculationService>();
 

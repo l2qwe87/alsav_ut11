@@ -266,6 +266,30 @@ public sealed class InternalStocksReadTests
     }
 
     [Fact]
+    public async Task DiagnosticsEndpoint_ReturnsRawInputsAndDifference()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-diagnostics-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+        await SeedAsync(factory, 10m, -3m);
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+
+        var resp = await client.GetAsync("/api/internal/v1/diagnostics/stocks?article=A-CALC");
+        var body = await resp.Content.ReadFromJsonAsync<StockDiagnosticsResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var item = Assert.Single(body!.Data);
+        Assert.Equal("A-CALC", item.Article);
+        Assert.Equal(999m, item.PreparedStock);
+        Assert.Equal(7m, item.CalculatedStock);
+        Assert.Equal(-992m, item.Difference);
+        Assert.True(item.IsCalculationRoot);
+        Assert.True(Assert.Single(item.Snapshots).ActiveOnSite);
+        Assert.Equal(-3m, Assert.Single(item.Movements).InStockDelta);
+    }
+
+    [Fact]
     public async Task PreparedEndpoint_ReturnsUnauthorized_WithoutSecret()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-unauthorized-{Guid.NewGuid():N}.db");
@@ -275,6 +299,34 @@ public sealed class InternalStocksReadTests
         var resp = await client.GetAsync("/api/internal/v1/stocks/prepared");
 
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task OneCQueriesEndpoint_ReturnsUnauthorized_WithoutSecret()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-onec-unauthorized-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+
+        var client = factory.CreateClient();
+        var resp = await client.GetAsync("/api/internal/v1/diagnostics/1c/queries");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task OneCQueriesEndpoint_ReturnsNotConfiguredFlag()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-onec-not-configured-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+        var resp = await client.GetAsync("/api/internal/v1/diagnostics/1c/queries");
+        var body = await resp.Content.ReadFromJsonAsync<OneCQueryListResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.False(body!.Configured);
+        Assert.Empty(body.Data);
     }
 
     private static async Task SeedAsync(
