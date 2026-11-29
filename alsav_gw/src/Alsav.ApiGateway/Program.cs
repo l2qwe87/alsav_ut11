@@ -1,3 +1,4 @@
+using System.Data;
 using System.Reflection;
 using Alsav.ApiGateway.Configuration;
 using Alsav.ApiGateway.Data;
@@ -159,6 +160,15 @@ using (var scope = app.Services.CreateScope())
     }
 
     db.Database.EnsureCreated();
+    var snapshotColumns = GetColumnNames(db, "stock_snapshots");
+    if (!snapshotColumns.Contains("ActiveOnSite", StringComparer.OrdinalIgnoreCase))
+    {
+        db.Database.ExecuteSqlRaw("ALTER TABLE stock_snapshots ADD COLUMN \"ActiveOnSite\" INTEGER NULL;");
+    }
+    if (!snapshotColumns.Contains("OnePackage", StringComparer.OrdinalIgnoreCase))
+    {
+        db.Database.ExecuteSqlRaw("ALTER TABLE stock_snapshots ADD COLUMN \"OnePackage\" INTEGER NULL;");
+    }
     db.Database.ExecuteSqlRaw("""
         CREATE TABLE IF NOT EXISTS api_keys (
             "Id" INTEGER NOT NULL CONSTRAINT "PK_api_keys" PRIMARY KEY AUTOINCREMENT,
@@ -167,7 +177,7 @@ using (var scope = app.Services.CreateScope())
             "CreatedAt" TEXT NOT NULL
         );
         """);
-    var apiKeyColumns = db.Database.SqlQueryRaw<string>("SELECT name AS \"Value\" FROM pragma_table_info('api_keys')").ToList();
+    var apiKeyColumns = GetColumnNames(db, "api_keys");
     if (!apiKeyColumns.Contains("Id", StringComparer.OrdinalIgnoreCase))
     {
         db.Database.ExecuteSqlRaw("ALTER TABLE api_keys RENAME TO api_keys_old;");
@@ -261,6 +271,30 @@ app.Lifetime.ApplicationStarted.Register(() =>
 });
 
 app.Run();
+
+static List<string> GetColumnNames(GatewayDbContext db, string tableName)
+{
+    var connection = db.Database.GetDbConnection();
+    var shouldClose = connection.State == ConnectionState.Closed;
+    if (shouldClose) connection.Open();
+
+    using var command = connection.CreateCommand();
+    command.CommandText = "SELECT name FROM pragma_table_info(@tableName)";
+    var parameter = command.CreateParameter();
+    parameter.ParameterName = "@tableName";
+    parameter.Value = tableName;
+    command.Parameters.Add(parameter);
+
+    var columns = new List<string>();
+    using var reader = command.ExecuteReader();
+    while (reader.Read())
+    {
+        columns.Add(reader.GetString(0));
+    }
+
+    if (shouldClose) connection.Close();
+    return columns;
+}
 
 /// <summary>
 /// Точка входа приложения (используется интеграционными тестами).

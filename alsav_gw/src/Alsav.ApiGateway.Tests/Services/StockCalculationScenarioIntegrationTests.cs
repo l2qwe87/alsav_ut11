@@ -158,6 +158,8 @@ public sealed class StockCalculationScenarioIntegrationTests : IDisposable
         Name = article,
         Unit = "шт",
         Type = article.StartsWith("prod", StringComparison.Ordinal) ? "Готовая продукция" : "Материал",
+        ActiveOnSite = article.StartsWith("prod", StringComparison.Ordinal),
+        OnePackage = article.StartsWith("prod", StringComparison.Ordinal),
         InStock = inStock
     };
 

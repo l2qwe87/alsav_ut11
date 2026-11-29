@@ -179,6 +179,8 @@ public sealed class InternalStocksReadTests
                 Unit = "шт",
                 Type = "Материал",
                 Price = 0,
+                ActiveOnSite = false,
+                OnePackage = false,
                 InStock = 5,
                 ReservedInWarehouse = 0,
                 ReservedForOrder = 0,
@@ -202,6 +204,10 @@ public sealed class InternalStocksReadTests
         Assert.Equal("AssemblyNode", item.Calculation.NodeKind);
         Assert.Equal(0m, item.Calculation.FromSelf);
         Assert.Equal(2m, item.Calculation.FromComponents);
+        Assert.Null(item.ActiveOnSite);
+        Assert.Null(item.OnePackage);
+        Assert.True(item.IsCalculationRoot);
+        Assert.Null(item.ExclusionReason);
 
         var component = Assert.Single(item.Calculation.Components);
         Assert.Equal("mat1", component.Article);
@@ -212,6 +218,51 @@ public sealed class InternalStocksReadTests
         Assert.False(component.IsAssemblyNode);
         Assert.Equal("Material", component.NodeKind);
         Assert.Equal(2m, component.CanBuild);
+    }
+
+    [Fact]
+    public async Task ExplanationEndpoint_MarksSnapshotWithoutOnePackageAsExcluded()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-internal-excluded-{Guid.NewGuid():N}.db");
+        await using var factory = CreateFactory(dbPath);
+        var snapshotDate = new DateTimeOffset(2026, 11, 21, 8, 0, 0, TimeSpan.Zero);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GatewayDbContext>();
+            db.Database.EnsureCreated();
+            db.StockSnapshots.Add(new StockSnapshotEntity
+            {
+                SnapshotDate = snapshotDate,
+                Warehouse = "WH",
+                Article = "A-EXCLUDED",
+                Name = "Not one package",
+                Unit = "шт",
+                Type = "Товар",
+                Price = 0,
+                ActiveOnSite = true,
+                OnePackage = false,
+                InStock = 5,
+                ReservedInWarehouse = 0,
+                ReservedForOrder = 0,
+                PaidUnsecuredDemand = 0
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
+
+        var resp = await client.GetAsync("/api/internal/v1/stocks/explanation?article=A-EXCLUDED");
+        var body = await resp.Content.ReadFromJsonAsync<StockCalculationExplanationResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var item = Assert.Single(body!.Data);
+        Assert.Equal("A-EXCLUDED", item.Article);
+        Assert.Equal(0m, item.CalculatedStock);
+        Assert.False(item.IsCalculationRoot);
+        Assert.Equal("Не одна упаковка", item.ExclusionReason);
+        Assert.Equal(0m, item.Calculation.CanBuild);
     }
 
     [Fact]
@@ -252,6 +303,8 @@ public sealed class InternalStocksReadTests
             Unit = "шт",
             Type = "Товар",
             Price = 0,
+            ActiveOnSite = true,
+            OnePackage = true,
             InStock = inStock,
             ReservedInWarehouse = 0,
             ReservedForOrder = 0,

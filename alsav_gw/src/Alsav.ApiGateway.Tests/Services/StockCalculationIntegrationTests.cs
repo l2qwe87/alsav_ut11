@@ -74,6 +74,35 @@ public sealed class StockCalculationIntegrationTests : IDisposable
         Assert.Equal(2m, byArticle["prod3"]);
     }
 
+    [Fact]
+    public async Task CalculateAsync_UsesOnePackageRuleForSnapshotsWithoutComposition()
+    {
+        const string wh = "Склад адресного хранения";
+        var snapshotDate = new DateTimeOffset(2026, 11, 21, 8, 0, 0, TimeSpan.Zero);
+
+        using (var scope = _provider.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GatewayDbContext>();
+            db.StockSnapshots.AddRange(
+                Snap(snapshotDate, wh, "active-one", inStock: 4, activeOnSite: true, onePackage: true),
+                Snap(snapshotDate, wh, "inactive", inStock: 5, activeOnSite: false, onePackage: true),
+                Snap(snapshotDate, wh, "multi-package", inStock: 6, activeOnSite: true, onePackage: false),
+                Snap(snapshotDate, wh, "no-flags", inStock: 7, activeOnSite: null, onePackage: null));
+            await db.SaveChangesAsync();
+        }
+
+        var service = new StockCalculationService(
+            _provider.GetRequiredService<IServiceScopeFactory>(),
+            Options.Create(new StockCalculationSettings { DefaultWarehouse = wh }),
+            NullLogger<StockCalculationService>.Instance);
+
+        var result = await service.CalculateAsync(wh, CancellationToken.None);
+        var byArticle = result.ToDictionary(x => x.Article, x => x.Stock);
+
+        Assert.Equal(4m, Assert.Single(byArticle).Value);
+        Assert.Equal("active-one", Assert.Single(byArticle).Key);
+    }
+
     private static ProductCompositionEntity Comp(string wh, string product, string component, decimal qty) => new()
     {
         Warehouse = wh,
@@ -86,7 +115,13 @@ public sealed class StockCalculationIntegrationTests : IDisposable
         QuantityPerUnit = qty
     };
 
-    private static StockSnapshotEntity Snap(DateTimeOffset date, string wh, string article, decimal inStock) => new()
+    private static StockSnapshotEntity Snap(
+        DateTimeOffset date,
+        string wh,
+        string article,
+        decimal inStock,
+        bool? activeOnSite = null,
+        bool? onePackage = null) => new()
     {
         SnapshotDate = date,
         Warehouse = wh,
@@ -98,6 +133,8 @@ public sealed class StockCalculationIntegrationTests : IDisposable
         Unit = "шт",
         Type = article.StartsWith("prod", StringComparison.Ordinal) ? "Готовая продукция" : "Материал",
         Price = 0,
+        ActiveOnSite = activeOnSite ?? article.StartsWith("prod", StringComparison.Ordinal),
+        OnePackage = onePackage ?? article.StartsWith("prod", StringComparison.Ordinal),
         InStock = inStock,
         ReservedInWarehouse = 0,
         ReservedForOrder = 0,
