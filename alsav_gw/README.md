@@ -90,6 +90,11 @@ dotnet run --project src/Alsav.ApiGateway/Alsav.ApiGateway.csproj
 |---|---|---|
 | `InternalApi:SecretKey` | `InternalApi__SecretKey` | Секрет для внутренних endpoint’ов (`X-Internal-Secret`) |
 | `ConnectionStrings:GatewayDb` | `ConnectionStrings__GatewayDb` | SQLite БД (`api_keys`, сырые данные) |
+| `ConnectionStrings:OneC` | `ConnectionStrings__OneC` | PostgreSQL 1С для read-only диагностики (только через секрет) |
+| `OneC:Enabled` | `OneC__Enabled` | Включить read-only запросы к БД 1С |
+| `OneC:MetadataPath` | `OneC__MetadataPath` | JSON с описанием таблиц/полей/запросов 1С |
+| `OneC:CommandTimeoutSeconds` | `OneC__CommandTimeoutSeconds` | Таймаут запроса к БД 1С |
+| `OneC:MaxRows` | `OneC__MaxRows` | Максимальное число строк на запрос к БД 1С |
 | `StockCalculation:DefaultWarehouse` | `StockCalculation__DefaultWarehouse` | Склад по умолчанию для расчёта |
 | `SeqMetrics:Endpoint` | `SeqMetrics__Endpoint` | OTLP endpoint Seq для метрик |
 | `SeqMetrics:ApiKey` | `SeqMetrics__ApiKey` | API-ключ Seq для метрик; без него экспорт отключён |
@@ -207,6 +212,17 @@ HTTP-метрики имеют атрибуты `http.request.method`, `http.res
 
 #### `DELETE /api/internal/v1/api-keys`
 Удаляет ключ: `{ "key": "client-key" }`.
+
+#### Диагностика остатков
+
+#### `GET /api/internal/v1/diagnostics/stocks`
+Собирает по ключу `article|characteristic|series` готовый остаток, расчётный остаток, разницу, объяснение расчёта и сырые строки `snapshots`, `compositions`, `movements`. Поддерживает фильтры `warehouse`, `article`, `characteristic`, `series`, `barcode` и пагинацию `limit`, `offset`.
+
+#### `GET /api/internal/v1/diagnostics/1c/queries`
+Возвращает список доступных whitelist-запросов к PostgreSQL 1С и признак `configured`.
+
+#### `GET /api/internal/v1/diagnostics/1c/query/{name}`
+Выполняет один whitelist-запрос; параметры передаются как query string, `limit` и `offset` — служебные. Формат метаданных и правила описаны в [docs/1c-raw-sync-integration.md](docs/1c-raw-sync-integration.md).
 
 #### Raw sync для расчёта
 - `POST /api/internal/v1/sync/product-compositions`

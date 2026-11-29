@@ -246,13 +246,144 @@
 
 В ответе `explanation` на уровне позиции возвращаются `activeOnSite`, `onePackage`, `isCalculationRoot` и `exclusionReason`. Если позиция без состава не активна на сайте или не имеет тип учёта «Одна упаковка», она показывается с `isCalculationRoot: false`, `calculatedStock: 0` и причиной исключения в `exclusionReason`.
 
-## 5. Ошибки
+## 5. Диагностика расхождений в gateway
+
+Внутренний endpoint с `X-Internal-Secret`:
+
+`GET /api/internal/v1/diagnostics/stocks?warehouse=...&article=...&characteristic=...&series=...&barcode=...&limit=50&offset=0`
+
+Возвращает одну страницу, в которой для каждого ключа `article|characteristic|series` собраны:
+
+- `preparedStock` — готовый остаток из in-memory кэша (`/sync/stocks`);
+- `calculatedStock` — результат расчёта по сырым данным;
+- `difference = calculatedStock - preparedStock`;
+- `isCalculationRoot`, `exclusionReason`, `calculation` — объяснение расчёта;
+- `snapshots`, `compositions`, `movements` — сырые строки из SQLite для этого ключа.
+
+Дополнительно возвращаются `snapshotDate` (максимальная дата загруженного среза), `preparedLastUpdate`, `total`, `limit`, `offset`. Если склад не указан, используется `StockCalculation:DefaultWarehouse`.
+
+Типовой порядок разбора расхождения:
+
+1. Взять `article` из `GET /api/internal/v1/stocks/difference`.
+2. Открыть ту же позицию через `/api/internal/v1/diagnostics/stocks` и сравнить `snapshotDate` с датой, которую показывает 1С.
+3. Проверить `snapshots`: `activeOnSite`, `onePackage`, `inStock`, резервы и `paidUnsecuredDemand`.
+4. Проверить `compositions`: есть ли строка изделия в составе и корректно ли `quantityPerUnit`.
+5. Проверить `movements`: не изменили ли дельты остаток после среза.
+6. Для запроса к PostgreSQL 1С использовать тот же `snapshotDate`/период, что и в gateway.
+
+## 6. Read-only запросы к PostgreSQL 1С
+
+Gateway может выполнять только заранее описанные SELECT-запросы к БД 1С. Произвольный SQL через API запрещён.
+
+### 6.1. Конфигурация
+
+| Параметр | Переменная окружения | Назначение |
+|---|---|---|
+| `OneC:Enabled` | `OneC__Enabled` | Включить доступ к БД 1С |
+| `ConnectionStrings:OneC` | `ConnectionStrings__OneC` | Строка подключения к PostgreSQL 1С; передавать только через секрет |
+| `OneC:MetadataPath` | `OneC__MetadataPath` | Путь к JSON с описанием таблиц/полей/запросов (по умолчанию `onec-metadata.json` относительно ContentRoot) |
+| `OneC:CommandTimeoutSeconds` | `OneC__CommandTimeoutSeconds` | Таймаут команды, 1..300 |
+| `OneC:MaxRows` | `OneC__MaxRows` | Максимум строк на запрос, 1..5000 |
+
+Строка подключения никогда не логируется. Файл метаданных можно монтировать в контейнер; он не содержит секретов.
+
+### 6.2. Формат файла метаданных
+
+```json
+{
+  "tables": {
+    "snapshots": "public.v_gw_stock_snapshot",
+    "compositions": "public.v_gw_product_composition",
+    "movements": "public.v_gw_stock_movement"
+  },
+  "fields": {
+    "snapshot": {
+      "period": "period",
+      "warehouse": "warehouse",
+      "article": "article",
+      "characteristic": "characteristic",
+      "series": "series",
+      "inStock": "in_stock",
+      "reservedInWarehouse": "reserved_in_warehouse",
+      "reservedForOrder": "reserved_for_order",
+      "paidUnsecuredDemand": "paid_unsecured_demand"
+    },
+    "composition": {
+      "productArticle": "product_article",
+      "componentArticle": "component_article",
+      "quantityPerUnit": "quantity_per_unit"
+    }
+  },
+  "queries": {
+    "stock_snapshot_at_date": {
+      "description": "Срез остатков 1С на указанную дату",
+      "sql": "SELECT {{fields.snapshot.article}} AS article, {{fields.snapshot.characteristic}} AS characteristic, {{fields.snapshot.series}} AS series, {{fields.snapshot.inStock}} AS in_stock, {{fields.snapshot.reservedInWarehouse}} AS reserved_in_warehouse, {{fields.snapshot.reservedForOrder}} AS reserved_for_order, {{fields.snapshot.paidUnsecuredDemand}} AS paid_unsecured_demand FROM {{tables.snapshots}} WHERE {{fields.snapshot.period}} = CAST(@period AS timestamp) AND ({{fields.snapshot.warehouse}} = @warehouse OR @warehouse IS NULL)",
+      "parameters": ["period", "warehouse"],
+      "requiredParameters": ["period"]
+    },
+    "composition_by_product": {
+      "description": "Состав изделия на дату",
+      "sql": "SELECT {{fields.composition.productArticle}} AS product_article, {{fields.composition.componentArticle}} AS component_article, {{fields.composition.quantityPerUnit}} AS quantity_per_unit FROM {{tables.compositions}} WHERE {{fields.composition.productArticle}} = @article",
+      "parameters": ["article"],
+      "requiredParameters": ["article"]
+    }
+  }
+}
+```
+
+Правила:
+
+- `tables` — логическое имя → физическая таблица или представление 1С.
+- `fields` — логический тип → логическое поле → физическая колонка.
+- `queries` — имя запроса → SQL и метаданные параметров.
+- В SQL используются токены `{{tables.<Logical>}}` и `{{fields.<Type>.<Field>}}`; любые другие `{{...}}` приведут к ошибке конфигурации.
+- Имена таблиц/колонок проверяются как идентификаторы; точки допустимы для `schema.table`.
+- SQL должен быть одним `SELECT` или `WITH ... SELECT`; `;`, комментарии и ключевые слова `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `TRUNCATE`, `MERGE`, `GRANT`, `REVOKE`, `COPY`, `CALL`, `EXECUTE`, `VACUUM`, `DBLINK`, `PG_READ_FILE`, `PG_WRITE_FILE` запрещены.
+- Параметры `@name` объявляются в `parameters`; обязательные — в `requiredParameters`. Значения передаются как текст, поэтому в SQL при необходимости используйте `CAST(@period AS timestamp)`, `CAST(@article AS text)` и т.п.
+- Gateway сам добавляет `LIMIT @__limit OFFSET @__offset`; имена `__limit` и `__offset` зарезервированы.
+- Если физические имена 1С содержат специальные символы, сделайте в 1С representations/view с простыми именами колонок и укажите их в метаданных.
+
+### 6.3. Endpoint’ы
+
+`GET /api/internal/v1/diagnostics/1c/queries` — список доступных запросов:
+
+```json
+{
+  "configured": true,
+  "data": [
+    {
+      "name": "stock_snapshot_at_date",
+      "description": "Срез остатков 1С на указанную дату",
+      "parameters": ["period", "warehouse"],
+      "requiredParameters": ["period"]
+    }
+  ]
+}
+```
+
+`GET /api/internal/v1/diagnostics/1c/query/{name}?period=...&warehouse=...&limit=100&offset=0` — выполнение whitelist-запроса:
+
+```json
+{
+  "query": "stock_snapshot_at_date",
+  "rows": [
+    { "article": "PRD-001", "characteristic": "", "series": "", "in_stock": 10 }
+  ],
+  "count": 1,
+  "limit": 100,
+  "offset": 0
+}
+```
+
+Ошибки: `400` — неизвестный запрос/параметр или нарушение whitelist; `503` — доступ к БД 1С не настроен или запрос к БД упал; `401` — неверный `X-Internal-Secret`.
+
+## 7. Ошибки
 
 - `400 Bad Request` — пустой массив, отсутствующий payload/model binding.
 - `401 Unauthorized` — отсутствующий/неверный `X-Internal-Secret`.
 - Ошибки формата: `{ "error": "...", "details": "..." }`.
 
-## 6. Замечания по интеграции
+## 8. Замечания по интеграции
 
 - Передавать `warehouse` единообразно; рекомендуется явно: `Склад адресного хранения`.
 - `article+characteristic+series` должны совпадать между срезом, движениями и составом.

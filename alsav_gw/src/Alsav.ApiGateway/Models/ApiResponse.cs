@@ -101,6 +101,91 @@ public sealed record StockCalculationExplanationResponse(
     int Limit,
     int Offset);
 
+public sealed record StockDiagnosticsSnapshot(
+    long Id,
+    DateTimeOffset SnapshotDate,
+    string Warehouse,
+    string Article,
+    string Characteristic,
+    string Series,
+    string Barcode,
+    string Name,
+    string Unit,
+    string Type,
+    decimal Price,
+    bool? ActiveOnSite,
+    bool? OnePackage,
+    decimal InStock,
+    decimal ReservedInWarehouse,
+    decimal ReservedForOrder,
+    decimal PaidUnsecuredDemand);
+
+public sealed record StockDiagnosticsComposition(
+    long Id,
+    string Warehouse,
+    string ProductArticle,
+    string ProductCharacteristic,
+    string ProductSeries,
+    string ComponentArticle,
+    string ComponentCharacteristic,
+    string ComponentSeries,
+    decimal QuantityPerUnit,
+    bool IsMaterial,
+    bool IsSemiFinished);
+
+public sealed record StockDiagnosticsMovement(
+    long Id,
+    DateTimeOffset Period,
+    string Warehouse,
+    string Article,
+    string Characteristic,
+    string Series,
+    decimal InStockDelta,
+    decimal ReservedInWarehouseDelta,
+    decimal ReservedForOrderDelta,
+    decimal PaidUnsecuredDemandDelta);
+
+public sealed record StockDiagnosticsItem(
+    string Article,
+    string Characteristic,
+    string Series,
+    string Key,
+    decimal? PreparedStock,
+    decimal? CalculatedStock,
+    decimal? Difference,
+    bool IsCalculationRoot,
+    string? ExclusionReason,
+    StockCalculationNode? Calculation,
+    IReadOnlyList<StockDiagnosticsSnapshot> Snapshots,
+    IReadOnlyList<StockDiagnosticsComposition> Compositions,
+    IReadOnlyList<StockDiagnosticsMovement> Movements);
+
+public sealed record StockDiagnosticsResponse(
+    string Warehouse,
+    DateTimeOffset? SnapshotDate,
+    DateTimeOffset PreparedLastUpdate,
+    IReadOnlyList<StockDiagnosticsItem> Data,
+    int Total,
+    int Limit,
+    int Offset);
+
+public sealed record OneCQueryDescriptor(
+    string Name,
+    string Description,
+    IReadOnlyList<string> Parameters,
+    IReadOnlyList<string> RequiredParameters);
+
+public sealed record OneCQueryListResponse(
+    bool Configured,
+    IReadOnlyList<OneCQueryDescriptor> Data);
+
+public sealed record OneCQueryResponse(
+    string Query,
+    IReadOnlyList<Dictionary<string, object?>> Rows,
+    int Count,
+    int Limit,
+    int Offset);
+
 /// <summary>
 /// Ответ health-check.
 /// </summary>
