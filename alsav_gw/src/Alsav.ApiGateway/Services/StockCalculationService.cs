@@ -35,6 +35,8 @@ public sealed class StockCalculationService(
         foreach (var s in data.Snapshots)
         {
             var pk = Key(s.Article, s.Characteristic, s.Series);
+            if (!HasComposition(pk, data.CompositionsByProduct) && !IsOnePackageRoot(s)) continue;
+
             var canBuild = Math.Max(0m, CanBuild(pk, data.Raw, data.CompositionsByProduct));
 
             result.Add(new StockItem
@@ -91,6 +93,19 @@ public sealed class StockCalculationService(
                 new HashSet<string>(StringComparer.Ordinal));
 
             snapshotsByKey.TryGetValue(key, out var snapshot);
+            var hasComposition = HasComposition(key, data.CompositionsByProduct);
+            var isRoot = hasComposition || snapshot is not null && IsOnePackageRoot(snapshot);
+            if (!isRoot)
+            {
+                node = node with
+                {
+                    EffectiveAvailable = 0m,
+                    FromSelf = 0m,
+                    FromComponents = 0m,
+                    CanBuild = 0m
+                };
+            }
+
             var (article, characteristic, series) = ParseKey(key);
 
             items.Add(new StockCalculationExplanationItem(
@@ -102,7 +117,11 @@ public sealed class StockCalculationService(
                 snapshot?.Unit ?? string.Empty,
                 snapshot?.Type ?? string.Empty,
                 snapshot?.Price ?? 0m,
-                node.CanBuild,
+                isRoot ? node.CanBuild : 0m,
+                snapshot?.ActiveOnSite,
+                snapshot?.OnePackage,
+                isRoot,
+                GetExclusionReason(snapshot, hasComposition),
                 node));
         }
 
@@ -425,6 +444,19 @@ public sealed class StockCalculationService(
         Dictionary<string, List<ProductCompositionEntity>> compsByProduct)
     {
         return compsByProduct.TryGetValue(key, out var components) && components.Count > 0;
+    }
+
+    private static bool IsOnePackageRoot(StockSnapshotEntity snapshot)
+    {
+        return snapshot.ActiveOnSite == true && snapshot.OnePackage == true;
+    }
+
+    private static string? GetExclusionReason(StockSnapshotEntity? snapshot, bool hasComposition)
+    {
+        if (hasComposition || snapshot is null || IsOnePackageRoot(snapshot)) return null;
+        if (snapshot.ActiveOnSite != true && snapshot.OnePackage != true) return "Не активен на сайте и не одна упаковка";
+        if (snapshot.ActiveOnSite != true) return "Не активен на сайте";
+        return "Не одна упаковка";
     }
 
     private static RawState GetRawState(Dictionary<string, RawState> raw, string key)

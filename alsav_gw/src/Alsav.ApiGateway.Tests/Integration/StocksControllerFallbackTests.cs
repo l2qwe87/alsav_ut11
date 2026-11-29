@@ -66,6 +66,7 @@ public sealed class StocksControllerFallbackTests
             {
                 SnapshotDate = snapDate, Warehouse = "WH", Article = "A-CALC", Characteristic = "", Series = "",
                 Barcode = "", Name = "Raw", Unit = "шт", Type = "Товар", Price = 0,
+                ActiveOnSite = true, OnePackage = true,
                 InStock = 10, ReservedInWarehouse = 0, ReservedForOrder = 0, PaidUnsecuredDemand = 0
             });
             db.StockMovements.Add(new StockMovementEntity

@@ -79,6 +79,8 @@ public sealed class RawDataSyncControllerTests : IDisposable
                 Warehouse = "WH",
                 Article = "mat1",
                 Name = "Материал 1",
+                ActiveOnSite = true,
+                OnePackage = false,
                 InStock = 10
             }
         };
@@ -94,6 +96,8 @@ public sealed class RawDataSyncControllerTests : IDisposable
         var saved = await _db.StockSnapshots.SingleAsync();
         Assert.Equal("mat1", saved.Article);
         Assert.Equal(10m, saved.InStock);
+        Assert.True(saved.ActiveOnSite);
+        Assert.False(saved.OnePackage);
     }
 
     [Fact]

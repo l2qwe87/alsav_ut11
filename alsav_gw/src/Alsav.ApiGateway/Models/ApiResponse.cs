@@ -87,6 +87,10 @@ public sealed record StockCalculationExplanationItem(
     string Type,
     decimal Price,
     decimal CalculatedStock,
+    bool? ActiveOnSite,
+    bool? OnePackage,
+    bool IsCalculationRoot,
+    string? ExclusionReason,
     StockCalculationNode Calculation);
 
 public sealed record StockCalculationExplanationResponse(
