@@ -324,7 +324,7 @@ public sealed class StocksReadController : ControllerBase
             var calculatedStock = hasCalculated ? calculatedItem!.Stock : (decimal?)null;
             var difference = (calculatedStock ?? 0m) - (preparedStock ?? 0m);
 
-            if (hasPrepared && hasCalculated && difference == 0m)
+            if (difference == 0m)
             {
                 continue;
             }

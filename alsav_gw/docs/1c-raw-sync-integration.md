@@ -184,7 +184,7 @@
 - `GET /api/internal/v1/stocks/difference` — только позиции, у которых расчётный остаток отличается от готового;
 - `GET /api/internal/v1/stocks/explanation?article=PRD-001` — дерево расчёта остатка с составом и сырыми остатками материалов.
 
-Первые два метода поддерживают фильтры `article`, `barcode`, `name` и возвращают формат `StocksResponse`, такой же как у внешнего endpoint’а. Метод `difference` сравнивает позиции по `article|characteristic|series` и возвращает `preparedStock`, `calculatedStock` и `difference = calculatedStock - preparedStock`. Если позиция есть только в одном источнике, значение другого источника равно `null`.
+Первые два метода поддерживают фильтры `article`, `barcode`, `name` и возвращают формат `StocksResponse`, такой же как у внешнего endpoint’а. Метод `difference` сравнивает позиции по `article|characteristic|series` и возвращает `preparedStock`, `calculatedStock` и `difference = calculatedStock - preparedStock`. Если позиция есть только в одном источнике, значение другого источника равно `null`. Позиции с `difference = 0` не возвращаются, даже если они есть только в одном источнике.
 
 Метод `explanation` поддерживает фильтры `article`, `characteristic`, `series`, `warehouse`. Для каждого узла дерева возвращаются сырой остаток, резервы, спрос, доступное количество и вложенные компоненты. Материалы имеют `NodeKind: "Material"`. Узлы, которых нет в сырых остатках, отмечены `NodeKind: "AssemblyNode"` и `IsAssemblyNode: true`; узлы, для которых есть и сырой остаток, и состав, отмечены `NodeKind: "AssemblyWithRawStock"`.
 
