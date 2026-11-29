@@ -34,6 +34,69 @@ public sealed record StocksResponse(
     int Total,
     DateTimeOffset LastUpdate);
 
+public sealed record StockDifferenceItem(
+    string Article,
+    string Characteristic,
+    string Series,
+    string Barcode,
+    string Unit,
+    string Name,
+    string Type,
+    decimal Price,
+    decimal? PreparedStock,
+    decimal? CalculatedStock,
+    decimal Difference);
+
+public sealed record StocksDifferenceResponse(
+    IReadOnlyList<StockDifferenceItem> Data,
+    int Total,
+    int PreparedCount,
+    int CalculatedCount,
+    DateTimeOffset PreparedLastUpdate,
+    DateTimeOffset CalculatedAt);
+
+public sealed record StockCalculationNode(
+    string Article,
+    string Characteristic,
+    string Series,
+    string Name,
+    string Unit,
+    decimal QuantityPerUnit,
+    decimal RawInStock,
+    decimal RawReservedInWarehouse,
+    decimal RawReservedForOrder,
+    decimal RawDemand,
+    decimal RawAvailable,
+    decimal EffectiveAvailable,
+    decimal FromSelf,
+    decimal FromComponents,
+    decimal CanBuild,
+    bool HasRawSnapshot,
+    bool IsAssemblyNode,
+    bool CycleDetected,
+    string NodeKind,
+    IReadOnlyList<StockCalculationNode> Components);
+
+public sealed record StockCalculationExplanationItem(
+    string Article,
+    string Characteristic,
+    string Series,
+    string Barcode,
+    string Name,
+    string Unit,
+    string Type,
+    decimal Price,
+    decimal CalculatedStock,
+    StockCalculationNode Calculation);
+
+public sealed record StockCalculationExplanationResponse(
+    string Warehouse,
+    DateTimeOffset? SnapshotDate,
+    IReadOnlyList<StockCalculationExplanationItem> Data,
+    int Total,
+    int Limit,
+    int Offset);
+
 /// <summary>
 /// Ответ health-check.
 /// </summary>
