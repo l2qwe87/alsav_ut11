@@ -4,6 +4,7 @@ using Alsav.ApiGateway.Configuration;
 using Alsav.ApiGateway.Data;
 using Alsav.ApiGateway.Data.Entities;
 using Alsav.ApiGateway.Models;
+using Alsav.ApiGateway.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -15,13 +16,38 @@ namespace Alsav.ApiGateway.Controllers.Internal;
 [ApiExplorerSettings(GroupName = "internal")]
 public sealed class RawDataSyncController(
     GatewayDbContext db,
+    StockCacheService stockCache,
     IOptions<InternalApiSettings> settings,
     ILogger<RawDataSyncController> logger) : ControllerBase
 {
     public const string SecretHeaderName = "X-Internal-Secret";
     private readonly GatewayDbContext _db = db;
+    private readonly StockCacheService _stockCache = stockCache;
     private readonly InternalApiSettings _settings = settings.Value;
     private readonly ILogger<RawDataSyncController> _logger = logger;
+
+    [HttpPost("clear")]
+    [ProducesResponseType(typeof(SyncRawDataResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ClearAll(CancellationToken ct)
+    {
+        if (!IsSecretValid()) return Unauthorized(new ErrorResponse("Invalid or missing X-Internal-Secret header"));
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+        var snapshots = await _db.StockSnapshots.ExecuteDeleteAsync(ct);
+        var movements = await _db.StockMovements.ExecuteDeleteAsync(ct);
+        var compositions = await _db.ProductCompositions.ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        _stockCache.Clear();
+        var total = snapshots + movements + compositions;
+        _logger.LogInformation(
+            "All stock data cleared. Snapshots: {Snapshots}, Movements: {Movements}, Compositions: {Compositions}.",
+            snapshots,
+            movements,
+            compositions);
+        return Ok(new SyncRawDataResponse(true, total, DateTimeOffset.UtcNow));
+    }
 
     [HttpPost("stock-snapshot")]
     [ProducesResponseType(typeof(SyncRawDataResponse), StatusCodes.Status200OK)]

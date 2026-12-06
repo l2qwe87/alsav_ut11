@@ -225,6 +225,7 @@ HTTP-метрики имеют атрибуты `http.request.method`, `http.res
 Выполняет один whitelist-запрос; параметры передаются как query string, `limit` и `offset` — служебные. Формат метаданных и правила описаны в [docs/1c-raw-sync-integration.md](docs/1c-raw-sync-integration.md).
 
 #### Raw sync для расчёта
+- `POST /api/internal/v1/sync/clear` — полностью очистить сырые данные и in-memory кэш остатков, API-ключи сохранить;
 - `POST /api/internal/v1/sync/product-compositions`
 - `POST /api/internal/v1/sync/stock-snapshot`
 - `POST /api/internal/v1/sync/stock-movements`

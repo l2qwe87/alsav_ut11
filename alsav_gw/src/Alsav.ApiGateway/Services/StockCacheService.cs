@@ -68,6 +68,17 @@ public sealed class StockCacheService
     }
 
     /// <summary>
+    /// Полностью очищает кэш остатков.
+    /// </summary>
+    public void Clear()
+    {
+        var newState = new CacheState(
+            ImmutableDictionary.Create<string, StockItem>(StringComparer.Ordinal),
+            DateTimeOffset.UtcNow);
+        Volatile.Write(ref _state, newState);
+    }
+
+    /// <summary>
     /// Возвращает позицию по композитному ключу.
     /// </summary>
     /// <param name="compositeKey">Ключ вида «Артикул|Характеристика|Серия».</param>

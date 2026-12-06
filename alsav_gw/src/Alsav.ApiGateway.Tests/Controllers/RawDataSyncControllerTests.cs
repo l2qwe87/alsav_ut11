@@ -2,6 +2,7 @@
 using Alsav.ApiGateway.Controllers.Internal;
 using Alsav.ApiGateway.Data;
 using Alsav.ApiGateway.Models;
+using Alsav.ApiGateway.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ public sealed class RawDataSyncControllerTests : IDisposable
     private const string Secret = "test-internal-secret";
     private readonly string _dbPath;
     private readonly GatewayDbContext _db;
+    private readonly StockCacheService _cache = new();
 
     public RawDataSyncControllerTests()
     {
@@ -133,22 +135,73 @@ public sealed class RawDataSyncControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task ClearAll_WithValidSecret_RemovesStockDataButKeepsApiKeys()
+    {
+        _db.ApiKeys.Add(new Data.Entities.ApiKeyEntity
+        {
+            Key = "client-key",
+            ClientId = "client-1",
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+        _db.StockSnapshots.Add(new Data.Entities.StockSnapshotEntity
+        {
+            SnapshotDate = DateTimeOffset.UtcNow,
+            Warehouse = "WH",
+            Article = "a",
+            Name = "A",
+            ActiveOnSite = true,
+            OnePackage = true
+        });
+        _db.StockMovements.Add(new Data.Entities.StockMovementEntity
+        {
+            Period = DateTimeOffset.UtcNow,
+            Warehouse = "WH",
+            Article = "a"
+        });
+        _db.ProductCompositions.Add(new Data.Entities.ProductCompositionEntity
+        {
+            Warehouse = "WH",
+            ProductArticle = "p",
+            ComponentArticle = "c",
+            QuantityPerUnit = 1
+        });
+        await _db.SaveChangesAsync();
+        _cache.UpdateStocks([new StockItem { Article = "a", Stock = 5 }]);
+
+        var controller = CreateController();
+        var result = await controller.ClearAll(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<SyncRawDataResponse>(ok.Value);
+        Assert.True(response.Success);
+        Assert.Equal(3, response.Count);
+        Assert.Empty(await _db.StockSnapshots.ToListAsync());
+        Assert.Empty(await _db.StockMovements.ToListAsync());
+        Assert.Empty(await _db.ProductCompositions.ToListAsync());
+        Assert.Single(await _db.ApiKeys.ToListAsync());
+        Assert.Empty(_cache.GetAll());
+    }
+
+    [Fact]
     public async Task SyncEndpoints_WithInvalidSecret_ReturnUnauthorized()
     {
         var controller = CreateController(providedSecret: "wrong");
         var snap = await controller.SyncStockSnapshot([new StockSnapshotItem { SnapshotDate = DateTimeOffset.UtcNow, Article = "a", Name = "n" }], CancellationToken.None);
         var mov = await controller.SyncStockMovements([new StockMovementItem { Period = DateTimeOffset.UtcNow, Article = "a" }], CancellationToken.None);
         var comp = await controller.SyncProductCompositions([new ProductCompositionItem { ProductArticle = "p", ComponentArticle = "c", QuantityPerUnit = 1 }], CancellationToken.None);
+        var clear = await controller.ClearAll(CancellationToken.None);
 
         Assert.IsType<UnauthorizedObjectResult>(snap);
         Assert.IsType<UnauthorizedObjectResult>(mov);
         Assert.IsType<UnauthorizedObjectResult>(comp);
+        Assert.IsType<UnauthorizedObjectResult>(clear);
     }
 
     private RawDataSyncController CreateController(string? providedSecret = Secret)
     {
         var controller = new RawDataSyncController(
             _db,
+            _cache,
             Options.Create(new InternalApiSettings { SecretKey = Secret }),
             NullLogger<RawDataSyncController>.Instance);
 
