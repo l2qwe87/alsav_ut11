@@ -4,6 +4,13 @@
 	<setForAttributesByDefault>false</setForAttributesByDefault>
 	<independentRightsOfChildObjects>false</independentRightsOfChildObjects>
 	<object>
+		<name>InformationRegister.алсав_APIКлючиКлиентов</name>
+		<right>
+			<name>Read</name>
+			<value>true</value>
+		</right>
+	</object>
+	<object>
 		<name>Report.ВО_АнализДоступностиРаскрытиеСборокХарактеристики</name>
 		<right>
 			<name>Use</name>

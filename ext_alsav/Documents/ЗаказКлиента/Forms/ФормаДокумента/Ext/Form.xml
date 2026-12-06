@@ -250,12 +250,12 @@
 		</ChildItems>
 	</AutoCommandBar>
 	<Events>
+		<Event name="ChoiceProcessing" callType="After">алсав_ОбработкаВыбораПосле</Event>
 		<Event name="AfterWriteAtServer" callType="After">алсав_ПослеЗаписиНаСервереПосле</Event>
 		<Event name="OnReadAtServer" callType="After">алсав_ПриЧтенииНаСервереПосле</Event>
 		<Event name="OnOpen" callType="After">алсав_ПриОткрытииПосле</Event>
 		<Event name="BeforeWrite" callType="After">алсав_ПередЗаписьюПосле</Event>
 		<Event name="OnCreateAtServer" callType="After">алсав_ПриСозданииНаСервереПосле</Event>
-		<Event name="ChoiceProcessing" callType="After">алсав_ОбработкаВыбораПосле</Event>
 	</Events>
 	<ChildItems>
 		<UsualGroup name="ГруппаПанельСостоянияEDI" id="2361">

@@ -749,7 +749,6 @@
 							</ToolTip>
 							<Group>Horizontal</Group>
 							<Representation>None</Representation>
-							<ShowTitle>true</ShowTitle>
 							<ExtendedTooltip name="ГруппаAPIКлючExtendedTooltip" id="401"/>
 							<ChildItems>
 								<InputField name="APIKey" id="402">
@@ -780,15 +779,10 @@
 										<xr:Ref>CommonPicture.КопированиеСтрок</xr:Ref>
 										<xr:LoadTransparent>true</xr:LoadTransparent>
 									</Picture>
-									<ToolTip>
-										<v8:item>
-											<v8:lang>ru</v8:lang>
-											<v8:content>Скопировать API-ключ в буфер обмена</v8:content>
-										</v8:item>
-									</ToolTip>
 									<ExtendedTooltip name="КопироватьAPIКлючExtendedTooltip" id="410"/>
 								</Button>
 								<Button name="СгенерироватьAPIКлюч" id="405">
+									<Type>UsualButton</Type>
 									<CommandName>Form.Command.СгенерироватьAPIКлюч</CommandName>
 									<Title>
 										<v8:item>
@@ -796,15 +790,10 @@
 											<v8:content>Сгенерировать</v8:content>
 										</v8:item>
 									</Title>
-									<ToolTip>
-										<v8:item>
-											<v8:lang>ru</v8:lang>
-											<v8:content>Сгенерировать новый ключ и отозвать предыдущий</v8:content>
-										</v8:item>
-									</ToolTip>
 									<ExtendedTooltip name="СгенерироватьAPIКлючExtendedTooltip" id="406"/>
 								</Button>
 								<Button name="УдалитьAPIКлюч" id="407">
+									<Type>UsualButton</Type>
 									<CommandName>Form.Command.УдалитьAPIКлюч</CommandName>
 									<Title>
 										<v8:item>
@@ -812,12 +801,6 @@
 											<v8:content>Удалить</v8:content>
 										</v8:item>
 									</Title>
-									<ToolTip>
-										<v8:item>
-											<v8:lang>ru</v8:lang>
-											<v8:content>Отозвать текущий API-ключ</v8:content>
-										</v8:item>
-									</ToolTip>
 									<ExtendedTooltip name="УдалитьAPIКлючExtendedTooltip" id="408"/>
 								</Button>
 							</ChildItems>
