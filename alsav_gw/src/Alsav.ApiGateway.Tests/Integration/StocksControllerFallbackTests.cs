@@ -51,7 +51,7 @@ public sealed class StocksControllerFallbackTests
     }
 
     [Fact]
-    public async Task GetStocks_UsesCalculated_WhenRawDataPresent()
+    public async Task GetStocks_UsesPreparedCache_EvenWhenRawDataPresent()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"gw-bal-calc-{Guid.NewGuid():N}.db");
         await using var factory = CreateFactory(dbPath);
@@ -89,7 +89,8 @@ public sealed class StocksControllerFallbackTests
         var body = await resp.Content.ReadFromJsonAsync<StocksResponse>();
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        Assert.Contains(body!.Data, x => x.Article == "A-CALC" && x.Name == "Raw" && x.Stock == 7);
+        Assert.Contains(body!.Data, x => x.Article == "A-CALC" && x.Name == "Cached" && x.Stock == 999);
+        Assert.DoesNotContain(body.Data, x => x.Name == "Raw");
     }
 
     private static async Task SeedApiKeyAsync(WebApplicationFactory<Program> factory, string key)

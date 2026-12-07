@@ -16,20 +16,16 @@ public sealed class StocksController : ControllerBase
     private const int MaxLimit = 5000;
 
     private readonly StockCacheService _stockCache;
-    private readonly StockCalculationService _calculationService;
     private readonly ILogger<StocksController> _logger;
 
     public StocksController(
         StockCacheService stockCache,
-        StockCalculationService calculationService,
         ILogger<StocksController> logger)
     {
         ArgumentNullException.ThrowIfNull(stockCache);
-        ArgumentNullException.ThrowIfNull(calculationService);
         ArgumentNullException.ThrowIfNull(logger);
 
         _stockCache = stockCache;
-        _calculationService = calculationService;
         _logger = logger;
     }
 
@@ -41,26 +37,21 @@ public sealed class StocksController : ControllerBase
     /// <param name="name">Фильтр по наименованию (поиск по подстроке, без учёта регистра).</param>
     /// <param name="limit">Размер страницы. По умолчанию 1000, максимум 5000.</param>
     /// <param name="offset">Смещение от начала выборки.</param>
-    /// <param name="ct">Токен отмены запроса.</param>
     /// <returns>Страница остатков и общее количество позиций после фильтрации.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(StocksResponse), StatusCodes.Status200OK)]
-    public async Task<ActionResult<StocksResponse>> GetStocks(
+    public ActionResult<StocksResponse> GetStocks(
         [FromQuery] string? article,
         [FromQuery] string? barcode,
         [FromQuery] string? name,
         [FromQuery] int limit = DefaultLimit,
-        [FromQuery] int offset = 0,
-        CancellationToken ct = default)
+        [FromQuery] int offset = 0)
     {
         limit = Math.Clamp(limit <= 0 ? DefaultLimit : limit, 1, MaxLimit);
         offset = Math.Max(offset, 0);
 
-        var useCalculated = await _calculationService.HasRawDataAsync(null, ct);
-        IReadOnlyCollection<StockItem> allItems = useCalculated
-            ? await _calculationService.CalculateAsync(null, ct)
-            : _stockCache.GetAll();
-        var lastUpdate = useCalculated ? DateTimeOffset.UtcNow : _stockCache.GetLastUpdateTime();
+        var allItems = _stockCache.GetAll();
+        var lastUpdate = _stockCache.GetLastUpdateTime();
 
         var hasFilters = !string.IsNullOrWhiteSpace(article)
             || !string.IsNullOrWhiteSpace(barcode)
@@ -79,8 +70,7 @@ public sealed class StocksController : ControllerBase
         var page = source.Skip(offset).Take(limit).ToArray();
 
         _logger.LogDebug(
-            "Stocks requested. Calculated: {Calculated}, Total: {Total}, Returned: {Returned}, Offset: {Offset}, Limit: {Limit}.",
-            useCalculated,
+            "Stocks requested. Total: {Total}, Returned: {Returned}, Offset: {Offset}, Limit: {Limit}.",
             total,
             page.Length,
             offset,
