@@ -133,6 +133,7 @@ public sealed class StockCalculationScenarioIntegrationTests : IDisposable
 
         var controller = new RawDataSyncController(
             ctx,
+            new StockCacheService(),
             Options.Create(new InternalApiSettings { SecretKey = Secret }),
             NullLogger<RawDataSyncController>.Instance);
 

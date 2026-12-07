@@ -202,6 +202,30 @@
 ]
 ```
 
+## 3.1. Полная очистка данных перед загрузкой
+
+`POST /api/internal/v1/sync/clear`
+
+Очищает **все** данные, участвующие в расчёте остатков:
+
+- `stock_snapshots`, `stock_movements`, `product_compositions` в SQLite;
+- in-memory кэш готовых остатков `StockCacheService`.
+
+API-ключи (`api_keys` и in-memory `ApiKeyCacheService`) **не очищаются**.
+
+```bash
+curl -X POST 'http://192.168.0.2:5080/api/internal/v1/sync/clear' \
+  -H 'X-Internal-Secret: <SECRET>'
+```
+
+Ответ `200 OK`:
+
+```json
+{ "success": true, "count": 123, "timestamp": "2026-11-29T19:40:00+00:00" }
+```
+
+`count` — общее число удалённых строк из трёх таблиц. Метод рекомендуется вызывать перед полной загрузкой данных из 1С, особенно если 1С выгружает несколько складов или в БД могли остаться строки от предыдущих загрузок.
+
 ## 4. Проверка результата
 
 Внешний endpoint (для клиентов, требует `X-API-Key` как обычный `/clientApi/*`):
