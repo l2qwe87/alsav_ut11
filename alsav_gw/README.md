@@ -4,9 +4,9 @@ API Gateway на .NET 8 для приёма данных через внутре
 
 ## Что делает сервис
 
-1. **Внешний API** — принимает запросы клиентов по `/clientApi/*`, проверяет `X-API-Key` и отдаёт остатки из локального кэша.
+1. **Внешний API** — принимает запросы клиентов по `/clientApi/*`, проверяет `X-API-Key` и отдаёт подготовленные остатки из локального кэша.
 2. **Внутренний API синхронизации** — принимает данные из внешней системы через `/api/internal/v1/*` по заголовку `X-Internal-Secret`: API-ключи, готовые остатки, сырые данные для расчёта.
-3. **In-memory / SQLite** — остатки хранятся in-memory; API-ключи и сырые данные для расчёта — в SQLite.
+3. **In-memory / SQLite** — подготовленные остатки хранятся in-memory и периодически обновляются из JSON; API-ключи и сырые данные для расчёта — в SQLite.
 
 ## Архитектура
 
@@ -96,6 +96,10 @@ dotnet run --project src/Alsav.ApiGateway/Alsav.ApiGateway.csproj
 | `OneC:CommandTimeoutSeconds` | `OneC__CommandTimeoutSeconds` | Таймаут запроса к БД 1С |
 | `OneC:MaxRows` | `OneC__MaxRows` | Максимальное число строк на запрос к БД 1С |
 | `StockCalculation:DefaultWarehouse` | `StockCalculation__DefaultWarehouse` | Склад по умолчанию для расчёта |
+| `StockSeed:Enabled` | `StockSeed__Enabled` | Загрузка подготовленных остатков из JSON |
+| `StockSeed:Url` | `StockSeed__Url` | URL JSON с подготовленными остатками |
+| `StockSeed:TimeoutSeconds` | `StockSeed__TimeoutSeconds` | Таймаут загрузки JSON |
+| `StockSeed:RefreshIntervalSeconds` | `StockSeed__RefreshIntervalSeconds` | Период проверки JSON на изменения |
 | `SeqMetrics:Endpoint` | `SeqMetrics__Endpoint` | OTLP endpoint Seq для метрик |
 | `SeqMetrics:ApiKey` | `SeqMetrics__ApiKey` | API-ключ Seq для метрик; без него экспорт отключён |
 
@@ -106,7 +110,7 @@ dotnet run --project src/Alsav.ApiGateway/Alsav.ApiGateway.csproj
 ### Внешние endpoint’ы (`X-API-Key`)
 
 #### `GET /clientApi/stocks?article=...&barcode=...&name=...&limit=...&offset=0`
-Возвращает остатки. Если есть сырые срезы/обороты в SQLite (`stock_snapshots` + `stock_movements`), выполняется расчёт; иначе возвращаются заранее подготовленные остатки из `StockCacheService`.
+Возвращает заранее подготовленные остатки из `StockCacheService`. Кэш загружается из JSON при старте и периодически обновляется, если файл изменился. Расчёт по сырым данным наружу через `clientApi` не отдаётся.
 
 ### Trace id и логирование
 

@@ -101,7 +101,9 @@ builder.Services.AddScoped<StockCalculationService>();
 
 builder.Services
     .AddOptions<StockSeedOptions>()
-    .Bind(builder.Configuration.GetSection(StockSeedOptions.SectionName));
+    .Bind(builder.Configuration.GetSection(StockSeedOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services.AddHttpClient(StockSeedService.HttpClientName);
 builder.Services.AddSingleton<StockCacheService>();
