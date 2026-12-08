@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -69,7 +69,8 @@ public sealed class StockSeedService(
                 return;
             }
 
-            var items = JsonSerializer.Deserialize<List<SeedItem>>(bytes, JsonOptions) ?? [];
+            var offset = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+            var items = JsonSerializer.Deserialize<List<SeedItem>>(new ReadOnlySpan<byte>(bytes, offset, bytes.Length - offset), JsonOptions) ?? [];
             var mapped = items
                 .Where(x => !string.IsNullOrWhiteSpace(x.Article) && !string.IsNullOrWhiteSpace(x.Name))
                 .Select(x => new StockItem
