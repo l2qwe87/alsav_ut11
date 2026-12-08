@@ -65,16 +65,22 @@ public sealed class ApiKeysSyncController(
     [ProducesResponseType(typeof(SyncRawDataResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete([FromBody] ApiKeyDeleteRequest? request, CancellationToken ct)
     {
         if (!IsSecretValid()) return Unauthorized(new ErrorResponse("Invalid or missing X-Internal-Secret header"));
         if (request is null || string.IsNullOrWhiteSpace(request.Key)) return BadRequest(new ErrorResponse("Key is required"));
 
         var removed = await _cache.DeleteAsync(request.Key, ct);
-        if (!removed) return NotFound(new ErrorResponse("API key not found"));
-        _logger.LogInformation("API key deleted.");
-        return Ok(new SyncRawDataResponse(true, 1, DateTimeOffset.UtcNow));
+        if (removed)
+        {
+            _logger.LogInformation("API key deleted.");
+        }
+        else
+        {
+            _logger.LogInformation("API key delete requested but key was not found.");
+        }
+
+        return Ok(new SyncRawDataResponse(true, removed ? 1 : 0, DateTimeOffset.UtcNow));
     }
 
     private bool IsSecretValid()
