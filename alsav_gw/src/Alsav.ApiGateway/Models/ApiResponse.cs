@@ -169,23 +169,6 @@ public sealed record StockDiagnosticsResponse(
     int Limit,
     int Offset);
 
-public sealed record OneCQueryDescriptor(
-    string Name,
-    string Description,
-    IReadOnlyList<string> Parameters,
-    IReadOnlyList<string> RequiredParameters);
-
-public sealed record OneCQueryListResponse(
-    bool Configured,
-    IReadOnlyList<OneCQueryDescriptor> Data);
-
-public sealed record OneCQueryResponse(
-    string Query,
-    IReadOnlyList<Dictionary<string, object?>> Rows,
-    int Count,
-    int Limit,
-    int Offset);
-
 /// <summary>
 /// Ответ health-check.
 /// </summary>

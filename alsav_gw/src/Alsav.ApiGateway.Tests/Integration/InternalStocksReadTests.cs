@@ -301,33 +301,6 @@ public sealed class InternalStocksReadTests
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
     }
 
-    [Fact]
-    public async Task OneCQueriesEndpoint_ReturnsUnauthorized_WithoutSecret()
-    {
-        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-onec-unauthorized-{Guid.NewGuid():N}.db");
-        await using var factory = CreateFactory(dbPath);
-
-        var client = factory.CreateClient();
-        var resp = await client.GetAsync("/api/internal/v1/diagnostics/1c/queries");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
-    }
-
-    [Fact]
-    public async Task OneCQueriesEndpoint_ReturnsNotConfiguredFlag()
-    {
-        var dbPath = Path.Combine(Path.GetTempPath(), $"gw-onec-not-configured-{Guid.NewGuid():N}.db");
-        await using var factory = CreateFactory(dbPath);
-
-        var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Internal-Secret", "test-secret");
-        var resp = await client.GetAsync("/api/internal/v1/diagnostics/1c/queries");
-        var body = await resp.Content.ReadFromJsonAsync<OneCQueryListResponse>();
-
-        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        Assert.False(body!.Configured);
-        Assert.Empty(body.Data);
-    }
 
     private static async Task SeedAsync(
         WebApplicationFactory<Program> factory,
