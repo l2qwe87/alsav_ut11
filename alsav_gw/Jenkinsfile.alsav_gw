@@ -31,7 +31,6 @@ pipeline {
         SEQ_HOST_IP        = '192.168.0.2'
         SEQ_HOST_PORT      = '5341'
         SEQ_UI_URL         = 'http://192.168.0.2:5341/'
-        ONEC_URL          = 'http://1c-server:8000/ut11'   // ← ut11 = имя публикации вашей базы
     }
 
     stages {
@@ -98,7 +97,6 @@ pipeline {
             steps {
                 withCredentials([
                     string(credentialsId: 'alsav-internal-api-secret', variable: 'INTERNAL_SECRET'),
-                    string(credentialsId: 'alsav-onec-internal-secret',  variable: 'ONEC_SECRET'),
                     string(credentialsId: 'alsav-seq-ingestion-key',     variable: 'SEQ_INGESTION_KEY')
                 ]) {
                     sh '''
@@ -112,10 +110,6 @@ pipeline {
                             -v ${GATEWAY_DATA_VOLUME}:/app/data \
                             -e ASPNETCORE_ENVIRONMENT=Production \
                             -e InternalApi__SecretKey="${INTERNAL_SECRET}" \
-                            -e OneCSettings__InternalSecret="${ONEC_SECRET}" \
-                            -e OneCSettings__BaseUrl="${ONEC_URL}" \
-                            -e OneCSettings__SyncIntervalMinutes=10 \
-                            -e ReverseProxy__Clusters__onecCluster__Destinations__onec__Address="${ONEC_URL}" \
                             -e ConnectionStrings__GatewayDb="Data Source=/app/data/gateway.db" \
                             -e Serilog__Using__1=Serilog.Sinks.Seq \
                             -e Serilog__WriteTo__0__Name=Console \
