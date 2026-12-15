@@ -359,6 +359,61 @@ X-Internal-Secret: <секретный ключ>
 
 `StockDiagnosticsItem` содержит ключ позиции, prepared/calculated/difference, признак корня расчёта, причину исключения, дерево расчёта и массивы `snapshots`, `compositions`, `movements`.
 
+## Диагностика 1С
+
+Методы доступны только при настроенном подключении к БД 1С (`ConnectionStrings:OneCDb`).
+
+### `GET /api/internal/v1/diagnostics/1c/queries`
+
+Возвращает список доступных диагностических запросов.
+
+Ответ `200 OK`:
+
+```json
+{
+  "configured": true,
+  "data": [
+    {
+      "name": "query-name",
+      "description": "...",
+      "parameters": ["warehouse", "article"],
+      "requiredParameters": ["warehouse"]
+    }
+  ]
+}
+```
+
+### `GET /api/internal/v1/diagnostics/1c/query/{name}`
+
+Выполняет диагностический запрос по имени.
+
+Параметры:
+
+| Параметр | Где | Тип | Описание |
+|---|---|---|---|
+| `name` | path | string | Имя запроса |
+| `limit` | query | int | Размер страницы, по умолчанию `100`, максимум `500` |
+| `offset` | query | int | Смещение, по умолчанию `0` |
+| остальные | query | string | Параметры конкретного запроса (см. `/queries`) |
+
+Ответ `200 OK`:
+
+```json
+{
+  "query": "query-name",
+  "rows": [
+    { "column1": "value", "column2": 123 }
+  ],
+  "count": 1,
+  "limit": 100,
+  "offset": 0
+}
+```
+
+Ошибки:
+- `400 Bad Request` — неизвестный запрос или некорректные параметры.
+- `503 Service Unavailable` — диагностика 1С не настроена или ошибка выполнения запроса.
+
 ## Управление API-ключами клиентского API
 
 Все методы требуют `X-Internal-Secret`.
