@@ -1,0 +1,107 @@
+﻿pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '15'))
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    parameters {
+        string(
+            name: 'SOURCE_BRANCH',
+            defaultValue: 'main',
+            description: 'Ветка репозитория для сборки'
+        )
+    }
+
+    environment {
+        REPO_URL       = 'https://github.com/l2qwe87/alsav_ut11.git'
+        APP_DIR        = 'alsav_gw'
+        IMAGE_NAME     = 'alsav-gw-test'
+        CONTAINER_NAME = 'alsav-api-gateway-test'
+        HOST_PORT      = '5081'
+        DOCKER_NETWORK      = 'alsav_net'
+        GATEWAY_DATA_VOLUME = 'alsav_gateway_test_data'
+        SEQ_INGESTION_URL   = 'http://seq'
+    }
+
+    stages {
+
+        stage('Clone') {
+            steps {
+                git branch: "${params.SOURCE_BRANCH}", url: "${REPO_URL}"
+            }
+        }
+
+        stage('Build image') {
+            steps {
+                dir("${APP_DIR}") {
+                    sh 'docker build -f src/Alsav.ApiGateway/Dockerfile -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
+                }
+            }
+        }
+
+        stage('Ensure volume') {
+            steps {
+                sh '''
+                    if ! docker volume inspect ${GATEWAY_DATA_VOLUME} >/dev/null 2>&1; then
+                        echo "Том ${GATEWAY_DATA_VOLUME} не найден. Создаем новый..."
+                        docker volume create ${GATEWAY_DATA_VOLUME}
+                    else
+                        echo "Том ${GATEWAY_DATA_VOLUME} уже существует."
+                    fi
+                '''
+            }
+        }
+
+        stage('Recreate container') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'alsav-internal-api-secret', variable: 'INTERNAL_SECRET'),
+                    string(credentialsId: 'alsav-seq-ingestion-key',     variable: 'SEQ_INGESTION_KEY')
+                ]) {
+                    sh '''
+                        docker rm -f ${CONTAINER_NAME} 2>/dev/null || true
+
+                        docker run -d \
+                            --name ${CONTAINER_NAME} \
+                            --network ${DOCKER_NETWORK} \
+                            --restart unless-stopped \
+                            -p 0.0.0.0:${HOST_PORT}:80 \
+                            -v ${GATEWAY_DATA_VOLUME}:/app/data \
+                            -e ASPNETCORE_ENVIRONMENT=Production \
+                            -e InternalApi__SecretKey="${INTERNAL_SECRET}" \
+                            -e ConnectionStrings__GatewayDb="Data Source=/app/data/gateway.db" \
+                            -e Serilog__Using__1=Serilog.Sinks.Seq \
+                            -e Serilog__WriteTo__0__Name=Console \
+                            -e Serilog__WriteTo__0__Args__outputTemplate='[{Timestamp:HH:mm:ss} {Level:u3} TraceId={TraceId}] {Message:lj}{NewLine}{Exception}' \
+                            -e Serilog__WriteTo__1__Name=Seq \
+                            -e Serilog__WriteTo__1__Args__serverUrl="${SEQ_INGESTION_URL}" \
+                            -e Serilog__WriteTo__1__Args__apiKey="${SEQ_INGESTION_KEY}" \
+                            -e SeqMetrics__Endpoint="${SEQ_INGESTION_URL}/ingest/otlp/v1/metrics" \
+                            -e SeqMetrics__ApiKey="${SEQ_INGESTION_KEY}" \
+                            ${IMAGE_NAME}:latest
+
+                        sleep 3
+                        docker ps --filter name=${CONTAINER_NAME}
+                        docker logs --tail 20 ${CONTAINER_NAME}
+                    '''
+                }
+            }
+        }
+    }
+    
+    post {
+        always {
+            sh '''
+                # Удаляем битые образы (dangling)
+                docker image prune -f
+
+                # Удаляем старые образы образов, оставляя последние 3 тега для возможного отката
+                docker images ${IMAGE_NAME} --format "{{.Tag}} {{.ID}}" | grep -E '^[0-9]+' | sort -rn | tail -n +4 | awk '{print $2}' | xargs -r docker rmi -f || true
+            '''
+        }
+    }
+}
