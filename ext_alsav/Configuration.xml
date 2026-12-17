@@ -663,6 +663,7 @@
 			<DataProcessor>ПроверкаКоличестваТоваровВДокументе</DataProcessor>
 			<DataProcessor>СайтРаботаСОстатками</DataProcessor>
 			<DataProcessor>УБ_ПечатьТранспортнойНакладной</DataProcessor>
+			<DataProcessor>алсав_ЗаполнениеХарактеристикПутьККартинке</DataProcessor>
 			<InformationRegister>алсав_APIКлючиКлиентов</InformationRegister>
 			<InformationRegister>алсав_ИсторияПроведенияДокументов</InformationRegister>
 			<InformationRegister>алсав_КлючиСекретов</InformationRegister>

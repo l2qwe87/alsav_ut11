@@ -615,7 +615,7 @@
 		<Metadata name="CommonPicture.ЭлектронноеПисьмо" id="7720ba17-e7a4-4421-9e23-43d4bb21c153" configVersion="436f5fc1b57b87687a4f3f4e503985c8eb55fbac"/>
 		<Metadata name="CommonPicture.алсав_Базис" id="f51d5d56-d284-4777-96ee-8c7f9976a4a6" configVersion="74843c02531547da683ad27643adccdc9fc21657"/>
 		<Metadata name="CommonPicture.алсав_Базис.Picture" id="f51d5d56-d284-4777-96ee-8c7f9976a4a6.0" configVersion="6ec99600650bae467b134a73bc0f8715faa8a1e2"/>
-		<Metadata name="Configuration.АЛСАВ" id="fc79f8e4-86c3-46a4-b34f-be957ab1f444" configVersion="3e9b1a0fb4712e2a2c78e25aa129018a1180a1d4"/>
+		<Metadata name="Configuration.АЛСАВ" id="fc79f8e4-86c3-46a4-b34f-be957ab1f444" configVersion="888f2b1c11eb438912ebac3f6266bd79139ce90c"/>
 		<Metadata name="Constant.ВестиСведенияДляДекларацийАлкоВРознице" id="5168913f-6512-4705-98e1-995a90aa4c8a" configVersion="cb98e043722bfc35ad44c27b9e753898648157b5"/>
 		<Metadata name="Constant.ВестиУчетМаркировкиПродукцииВГИСМ" id="2bde9d4a-37f8-497d-91c1-eeb9a0b6b7f3" configVersion="e6ec8de96bfe0e867b7fa4754ee9f385e3ac88ca"/>
 		<Metadata name="Constant.ИспользоватьАвтоматическиеСкидкиВПродажах" id="11a680d3-3af6-460c-8285-a20c94ff5afb" configVersion="8e8414fa43cd60c4db14874502c116711fed7d71"/>
@@ -766,6 +766,9 @@
 		<Metadata name="DataProcessor.алсав_ВыгрузкаФайла_ПрайсОсновной.ManagerModule" id="55ea2120-333e-44ad-9f5d-61575c78513f.2" configVersion="91235ec4865458d3dcd993e65c90f22af7f56a72"/>
 		<Metadata name="DataProcessor.алсав_ВыгрузкаФайла_ПрайсОсновной.Template.ЗапросДляВыгрузки" id="21f50ad1-7f54-4d43-b7fc-c503ec2f0cf0" configVersion="4e644ab94fd28da0fcca6aee9b6adeb24be9822b"/>
 		<Metadata name="DataProcessor.алсав_ВыгрузкаФайла_ПрайсОсновной.Template.ЗапросДляВыгрузки.Template" id="21f50ad1-7f54-4d43-b7fc-c503ec2f0cf0.0" configVersion="9cce5c934112ff464cd681c4999a896025d5cb08"/>
+		<Metadata name="DataProcessor.алсав_ЗаполнениеХарактеристикПутьККартинке" id="e1a082f3-1e4f-48ea-8ba5-8263ceadacf7" configVersion="ffb988fb243ffcf18dadf822f205724b6826279f"/>
+		<Metadata name="DataProcessor.алсав_ЗаполнениеХарактеристикПутьККартинке.Form.Форма" id="2937ed29-425f-4a44-889e-beb1db43729a" configVersion="d0bc5bd2b608e1bf11fc770eefa72502ce1fb972"/>
+		<Metadata name="DataProcessor.алсав_ЗаполнениеХарактеристикПутьККартинке.Form.Форма.Form" id="2937ed29-425f-4a44-889e-beb1db43729a.0" configVersion="cc62540cdaf0aa01698ed686d162777211fa6f8d"/>
 		<Metadata name="DefinedType.GTIN" id="8b2502e0-a2fa-4fa2-a2b5-d973d9a2e6e2" configVersion="10ea5aa4cf235fec1c980a6b5798f99dd62e9cdb"/>
 		<Metadata name="DefinedType.Артикул" id="eb48debd-8784-4213-94e6-80be979efecb" configVersion="e96511ee66091d4f19e56eb2f1767751a892ad48"/>
 		<Metadata name="DefinedType.ВладелецФайлов" id="6f683145-0a17-41a5-9f95-eec96eecc708" configVersion="da3c2f58aae471baaa0ddbe8cddca7761857898a"/>
