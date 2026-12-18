@@ -11,6 +11,11 @@
 				<DefaultButton>true</DefaultButton>
 				<ExtendedTooltip name="ФормаНайтиХарактеристикуИПолучитьПутьРасширеннаяПодсказка" id="2"/>
 			</Button>
+			<Button name="ФормаЗаписатьПутьВХарактеристикуЧР" id="6">
+				<Type>CommandBarButton</Type>
+				<CommandName>Form.Command.ЗаписатьПутьВХарактеристикуЧР</CommandName>
+				<ExtendedTooltip name="ФормаЗаписатьПутьВХарактеристикуЧРРасширеннаяПодсказка" id="7"/>
+			</Button>
 		</ChildItems>
 	</AutoCommandBar>
 	<ChildItems>
@@ -60,6 +65,21 @@
 				</v8:item>
 			</ToolTip>
 			<Action>НайтиХарактеристикуИПолучитьПуть</Action>
+		</Command>
+		<Command name="ЗаписатьПутьВХарактеристикуЧР" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Записать путь в характеристику /ЧР</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Записать сформированный путь (кол. 6) в доп. реквизит Путь характеристики /ЧР (кол. 5)</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗаписатьПутьВХарактеристикуЧР</Action>
 		</Command>
 	</Commands>
 </Form>
