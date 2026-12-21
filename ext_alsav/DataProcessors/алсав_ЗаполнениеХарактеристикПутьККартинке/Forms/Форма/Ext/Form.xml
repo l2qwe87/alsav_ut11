@@ -3,38 +3,74 @@
 	<Events>
 		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
 	</Events>
-	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1">
-		<ChildItems>
-			<Button name="ФормаНайтиХарактеристикуИПолучитьПуть" id="1">
-				<Type>CommandBarButton</Type>
-				<CommandName>Form.Command.НайтиХарактеристикуИПолучитьПуть</CommandName>
-				<DefaultButton>true</DefaultButton>
-				<ExtendedTooltip name="ФормаНайтиХарактеристикуИПолучитьПутьРасширеннаяПодсказка" id="2"/>
-			</Button>
-			<Button name="ФормаСформироватьНаименованиеИПуть" id="8">
-				<Type>CommandBarButton</Type>
-				<CommandName>Form.Command.СформироватьНаименованиеИПуть</CommandName>
-				<ExtendedTooltip name="ФормаСформироватьНаименованиеИПутьРасширеннаяПодсказка" id="9"/>
-			</Button>
-			<Button name="ФормаЗаписатьПутьВХарактеристикуЧР" id="6">
-				<Type>CommandBarButton</Type>
-				<CommandName>Form.Command.ЗаписатьПутьВХарактеристикуЧР</CommandName>
-				<ExtendedTooltip name="ФормаЗаписатьПутьВХарактеристикуЧРРасширеннаяПодсказка" id="7"/>
-			</Button>
-		</ChildItems>
-	</AutoCommandBar>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
 	<ChildItems>
-		<SpreadSheetDocumentField name="ТабличныйДокумент" id="3">
-			<DataPath>ТабличныйДокумент</DataPath>
-			<TitleLocation>None</TitleLocation>
-			<ShowGrid>true</ShowGrid>
-			<ShowHeaders>true</ShowHeaders>
-			<VerticalScrollBar>true</VerticalScrollBar>
-			<HorizontalScrollBar>true</HorizontalScrollBar>
-			<Edit>true</Edit>
-			<ContextMenu name="ТабличныйДокументКонтекстноеМеню" id="4"/>
-			<ExtendedTooltip name="ТабличныйДокументРасширеннаяПодсказка" id="5"/>
-		</SpreadSheetDocumentField>
+		<Pages name="ГруппаСтраницы" id="10">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Страницы</v8:content>
+				</v8:item>
+			</Title>
+			<ExtendedTooltip name="ГруппаСтраницыРасширеннаяПодсказка" id="11"/>
+			<ChildItems>
+				<Page name="СтраницаЗагрузка" id="12">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Загрузка путей</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаЗагрузкаРасширеннаяПодсказка" id="13"/>
+					<ChildItems>
+						<Button name="ФормаЗаписатьПутьВХарактеристики" id="6">
+							<Type>UsualButton</Type>
+							<CommandName>Form.Command.ЗаписатьПутьВХарактеристики</CommandName>
+							<DefaultButton>true</DefaultButton>
+							<ExtendedTooltip name="ФормаЗаписатьПутьВХарактеристикиРасширеннаяПодсказка" id="7"/>
+						</Button>
+						<SpreadSheetDocumentField name="ТаблицаЗагрузки" id="3">
+							<DataPath>ТаблицаЗагрузки</DataPath>
+							<TitleLocation>None</TitleLocation>
+							<ShowGrid>true</ShowGrid>
+							<ShowHeaders>true</ShowHeaders>
+							<VerticalScrollBar>true</VerticalScrollBar>
+							<HorizontalScrollBar>true</HorizontalScrollBar>
+							<Edit>true</Edit>
+							<ContextMenu name="ТаблицаЗагрузкиКонтекстноеМеню" id="4"/>
+							<ExtendedTooltip name="ТаблицаЗагрузкиРасширеннаяПодсказка" id="5"/>
+						</SpreadSheetDocumentField>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаПодготовкаЧР" id="14">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Подготовка /ЧР</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаПодготовкаЧРРасширеннаяПодсказка" id="15"/>
+					<ChildItems>
+						<Button name="ФормаЗаполнитьТаблицуЗагрузки" id="8">
+							<Type>UsualButton</Type>
+							<CommandName>Form.Command.ЗаполнитьТаблицуЗагрузки</CommandName>
+							<ExtendedTooltip name="ФормаЗаполнитьТаблицуЗагрузкиРасширеннаяПодсказка" id="9"/>
+						</Button>
+						<SpreadSheetDocumentField name="ТаблицаПодготовки" id="16">
+							<DataPath>ТаблицаПодготовки</DataPath>
+							<TitleLocation>None</TitleLocation>
+							<ShowGrid>true</ShowGrid>
+							<ShowHeaders>true</ShowHeaders>
+							<VerticalScrollBar>true</VerticalScrollBar>
+							<HorizontalScrollBar>true</HorizontalScrollBar>
+							<Edit>true</Edit>
+							<ContextMenu name="ТаблицаПодготовкиКонтекстноеМеню" id="17"/>
+							<ExtendedTooltip name="ТаблицаПодготовкиРасширеннаяПодсказка" id="18"/>
+						</SpreadSheetDocumentField>
+					</ChildItems>
+				</Page>
+			</ChildItems>
+		</Pages>
 	</ChildItems>
 	<Attributes>
 		<Attribute name="Объект" id="1">
@@ -43,11 +79,22 @@
 			</Type>
 			<MainAttribute>true</MainAttribute>
 		</Attribute>
-		<Attribute name="ТабличныйДокумент" id="2">
+		<Attribute name="ТаблицаЗагрузки" id="2">
 			<Title>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Табличный документ</v8:content>
+					<v8:content>Таблица загрузки</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТаблицаПодготовки" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таблица подготовки</v8:content>
 				</v8:item>
 			</Title>
 			<Type>
@@ -56,50 +103,35 @@
 		</Attribute>
 	</Attributes>
 	<Commands>
-		<Command name="НайтиХарактеристикуИПолучитьПуть" id="1">
+		<Command name="ЗаписатьПутьВХарактеристики" id="1">
 			<Title>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Найти характеристику и получить путь</v8:content>
+					<v8:content>Записать путь в характеристики</v8:content>
 				</v8:item>
 			</Title>
 			<ToolTip>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Найти характеристику и получить путь</v8:content>
+					<v8:content>Записать путь (кол. 4) в доп. реквизит Путь характеристики (кол. 3) по номенклатуре</v8:content>
 				</v8:item>
 			</ToolTip>
-			<Action>НайтиХарактеристикуИПолучитьПуть</Action>
+			<Action>ЗаписатьПутьВХарактеристики</Action>
 		</Command>
-		<Command name="СформироватьНаименованиеИПуть" id="2">
+		<Command name="ЗаполнитьТаблицуЗагрузки" id="2">
 			<Title>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Сформировать наименование и путь</v8:content>
+					<v8:content>Заполнить таблицу загрузки</v8:content>
 				</v8:item>
 			</Title>
 			<ToolTip>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Сформировать наименование /ЧР (кол. 5) и путь _chr (кол. 6) по данным строк</v8:content>
+					<v8:content>Найти характеристику /ЧР и сгенерировать путь _chr, заполнить первую вкладку</v8:content>
 				</v8:item>
 			</ToolTip>
-			<Action>СформироватьНаименованиеИПуть</Action>
-		</Command>
-		<Command name="ЗаписатьПутьВХарактеристикуЧР" id="3">
-			<Title>
-				<v8:item>
-					<v8:lang>ru</v8:lang>
-					<v8:content>Записать путь в характеристику /ЧР</v8:content>
-				</v8:item>
-			</Title>
-			<ToolTip>
-				<v8:item>
-					<v8:lang>ru</v8:lang>
-					<v8:content>Найти характеристику /ЧР (кол. 5) и записать путь (кол. 6) в доп. реквизит Путь</v8:content>
-				</v8:item>
-			</ToolTip>
-			<Action>ЗаписатьПутьВХарактеристикуЧР</Action>
+			<Action>ЗаполнитьТаблицуЗагрузки</Action>
 		</Command>
 	</Commands>
 </Form>
