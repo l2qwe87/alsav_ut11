@@ -1,12 +1,20 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
 	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1">
 		<ChildItems>
 			<Button name="ФормаНайтиХарактеристикуИПолучитьПуть" id="1">
 				<Type>CommandBarButton</Type>
-				<DefaultButton>true</DefaultButton>
 				<CommandName>Form.Command.НайтиХарактеристикуИПолучитьПуть</CommandName>
+				<DefaultButton>true</DefaultButton>
 				<ExtendedTooltip name="ФормаНайтиХарактеристикуИПолучитьПутьРасширеннаяПодсказка" id="2"/>
+			</Button>
+			<Button name="ФормаСформироватьНаименованиеИПуть" id="8">
+				<Type>CommandBarButton</Type>
+				<CommandName>Form.Command.СформироватьНаименованиеИПуть</CommandName>
+				<ExtendedTooltip name="ФормаСформироватьНаименованиеИПутьРасширеннаяПодсказка" id="9"/>
 			</Button>
 			<Button name="ФормаЗаписатьПутьВХарактеристикуЧР" id="6">
 				<Type>CommandBarButton</Type>
@@ -15,9 +23,6 @@
 			</Button>
 		</ChildItems>
 	</AutoCommandBar>
-	<Events>
-		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
-	</Events>
 	<ChildItems>
 		<SpreadSheetDocumentField name="ТабличныйДокумент" id="3">
 			<DataPath>ТабличныйДокумент</DataPath>
@@ -66,7 +71,22 @@
 			</ToolTip>
 			<Action>НайтиХарактеристикуИПолучитьПуть</Action>
 		</Command>
-		<Command name="ЗаписатьПутьВХарактеристикуЧР" id="2">
+		<Command name="СформироватьНаименованиеИПуть" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сформировать наименование и путь</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сформировать наименование /ЧР (кол. 5) и путь _chr (кол. 6) по данным строк</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>СформироватьНаименованиеИПуть</Action>
+		</Command>
+		<Command name="ЗаписатьПутьВХарактеристикуЧР" id="3">
 			<Title>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
@@ -76,7 +96,7 @@
 			<ToolTip>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Записать сформированный путь (кол. 6) в доп. реквизит Путь характеристики /ЧР (кол. 5)</v8:content>
+					<v8:content>Найти характеристику /ЧР (кол. 5) и записать путь (кол. 6) в доп. реквизит Путь</v8:content>
 				</v8:item>
 			</ToolTip>
 			<Action>ЗаписатьПутьВХарактеристикуЧР</Action>
