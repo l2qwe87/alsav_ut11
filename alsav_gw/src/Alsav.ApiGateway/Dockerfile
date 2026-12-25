@@ -5,6 +5,7 @@ ENV ASPNETCORE_URLS=http://+:80
 
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
+ENV DOTNET_SYSTEM_NET_DISABLEIPV6=1
 COPY ["src/Alsav.ApiGateway/Alsav.ApiGateway.csproj", "src/Alsav.ApiGateway/"]
 RUN dotnet restore "src/Alsav.ApiGateway/Alsav.ApiGateway.csproj"
 COPY . .
