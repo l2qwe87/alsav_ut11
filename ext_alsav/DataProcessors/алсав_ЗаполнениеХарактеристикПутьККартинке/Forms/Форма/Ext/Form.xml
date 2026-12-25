@@ -1,6 +1,126 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
-	<AutoCommandBar name="" id="-1"/>
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
+	<ChildItems>
+		<Pages name="ГруппаСтраницы" id="10">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Страницы</v8:content>
+				</v8:item>
+			</Title>
+			<ExtendedTooltip name="ГруппаСтраницыРасширеннаяПодсказка" id="11"/>
+			<ChildItems>
+				<Page name="СтраницаЗагрузка" id="12">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Загрузка путей</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаЗагрузкаРасширеннаяПодсказка" id="13"/>
+					<ChildItems>
+						<Button name="ФормаЗаписатьПутьВХарактеристики" id="6">
+							<Type>UsualButton</Type>
+							<CommandName>Form.Command.ЗаписатьПутьВХарактеристики</CommandName>
+							<DefaultButton>true</DefaultButton>
+							<ExtendedTooltip name="ФормаЗаписатьПутьВХарактеристикиРасширеннаяПодсказка" id="7"/>
+						</Button>
+						<SpreadSheetDocumentField name="ТаблицаЗагрузки" id="3">
+							<DataPath>ТаблицаЗагрузки</DataPath>
+							<TitleLocation>None</TitleLocation>
+							<ShowGrid>true</ShowGrid>
+							<ShowHeaders>true</ShowHeaders>
+							<VerticalScrollBar>true</VerticalScrollBar>
+							<HorizontalScrollBar>true</HorizontalScrollBar>
+							<Edit>true</Edit>
+							<ContextMenu name="ТаблицаЗагрузкиКонтекстноеМеню" id="4"/>
+							<ExtendedTooltip name="ТаблицаЗагрузкиРасширеннаяПодсказка" id="5"/>
+						</SpreadSheetDocumentField>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаОшибки" id="26">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Ошибки</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаОшибкиРасширеннаяПодсказка" id="27"/>
+					<ChildItems>
+						<SpreadSheetDocumentField name="ТаблицаОшибок" id="28">
+							<DataPath>ТаблицаОшибок</DataPath>
+							<TitleLocation>None</TitleLocation>
+							<ShowGrid>true</ShowGrid>
+							<ShowHeaders>true</ShowHeaders>
+							<VerticalScrollBar>true</VerticalScrollBar>
+							<HorizontalScrollBar>true</HorizontalScrollBar>
+							<Edit>true</Edit>
+							<ContextMenu name="ТаблицаОшибокКонтекстноеМеню" id="29"/>
+							<ExtendedTooltip name="ТаблицаОшибокРасширеннаяПодсказка" id="30"/>
+						</SpreadSheetDocumentField>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаПодготовкаЧР" id="14">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Подготовка /ЧР</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаПодготовкаЧРРасширеннаяПодсказка" id="15"/>
+					<ChildItems>
+						<Button name="ФормаЗаполнитьТаблицуЗагрузки" id="8">
+							<Type>UsualButton</Type>
+							<CommandName>Form.Command.ЗаполнитьТаблицуЗагрузки</CommandName>
+							<ExtendedTooltip name="ФормаЗаполнитьТаблицуЗагрузкиРасширеннаяПодсказка" id="9"/>
+						</Button>
+						<SpreadSheetDocumentField name="ТаблицаПодготовки" id="16">
+							<DataPath>ТаблицаПодготовки</DataPath>
+							<TitleLocation>None</TitleLocation>
+							<ShowGrid>true</ShowGrid>
+							<ShowHeaders>true</ShowHeaders>
+							<VerticalScrollBar>true</VerticalScrollBar>
+							<HorizontalScrollBar>true</HorizontalScrollBar>
+							<Edit>true</Edit>
+							<ContextMenu name="ТаблицаПодготовкиКонтекстноеМеню" id="17"/>
+							<ExtendedTooltip name="ТаблицаПодготовкиРасширеннаяПодсказка" id="18"/>
+						</SpreadSheetDocumentField>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаПодготовкаIvory" id="19">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Подготовка по ivory</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаПодготовкаIvoryРасширеннаяПодсказка" id="20"/>
+					<ChildItems>
+						<Button name="ФормаЗаполнитьТаблицуЗагрузкиПоIvory" id="21">
+							<Type>UsualButton</Type>
+							<CommandName>Form.Command.ЗаполнитьТаблицуЗагрузкиПоIvory</CommandName>
+							<ExtendedTooltip name="ФормаЗаполнитьТаблицуЗагрузкиПоIvoryРасширеннаяПодсказка" id="22"/>
+						</Button>
+						<SpreadSheetDocumentField name="ТаблицаПодготовкиIvory" id="23">
+							<DataPath>ТаблицаПодготовкиIvory</DataPath>
+							<TitleLocation>None</TitleLocation>
+							<ShowGrid>true</ShowGrid>
+							<ShowHeaders>true</ShowHeaders>
+							<VerticalScrollBar>true</VerticalScrollBar>
+							<HorizontalScrollBar>true</HorizontalScrollBar>
+							<Edit>true</Edit>
+							<ContextMenu name="ТаблицаПодготовкиIvoryКонтекстноеМеню" id="24"/>
+							<ExtendedTooltip name="ТаблицаПодготовкиIvoryРасширеннаяПодсказка" id="25"/>
+						</SpreadSheetDocumentField>
+					</ChildItems>
+				</Page>
+			</ChildItems>
+		</Pages>
+	</ChildItems>
 	<Attributes>
 		<Attribute name="Объект" id="1">
 			<Type>
@@ -8,5 +128,96 @@
 			</Type>
 			<MainAttribute>true</MainAttribute>
 		</Attribute>
+		<Attribute name="ТаблицаЗагрузки" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таблица загрузки</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТаблицаПодготовки" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таблица подготовки</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТаблицаПодготовкиIvory" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таблица подготовки по ivory</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТаблицаОшибок" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таблица ошибок</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
 	</Attributes>
+	<Commands>
+		<Command name="ЗаписатьПутьВХарактеристики" id="1">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Записать путь в характеристики</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Записать путь (кол. 4) в доп. реквизит Путь характеристики (кол. 3) по номенклатуре</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗаписатьПутьВХарактеристики</Action>
+		</Command>
+		<Command name="ЗаполнитьТаблицуЗагрузки" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Заполнить таблицу загрузки</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Найти характеристику /ЧР и сгенерировать путь _chr, заполнить первую вкладку</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗаполнитьТаблицуЗагрузки</Action>
+		</Command>
+		<Command name="ЗаполнитьТаблицуЗагрузкиПоIvory" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Заполнить таблицу загрузки (по ivory)</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Для строк с пустым Путём взять Путь характеристики ivory и заменить суффикс, заполнить первую вкладку</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗаполнитьТаблицуЗагрузкиПоIvory</Action>
+		</Command>
+	</Commands>
 </Form>
