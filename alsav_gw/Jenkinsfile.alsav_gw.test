@@ -38,7 +38,7 @@
         stage('Build image') {
             steps {
                 dir("${APP_DIR}") {
-                    sh 'docker build -f src/Alsav.ApiGateway/Dockerfile -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
+                    sh 'docker build --network host -f src/Alsav.ApiGateway/Dockerfile -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
                 }
             }
         }
