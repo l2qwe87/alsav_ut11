@@ -19,7 +19,7 @@
     environment {
         IMAGE_NAME     = 'nginx-proxy-alsav'
         CONTAINER_NAME = 'nginx-proxy'
-        SERVER_IP      = '93.123.178.106'
+        SERVER_IP      = '178.173.15.236'
         SSL_VOLUME     = 'nginx_ssl_data'
         CERT_ORG       = 'ALSAV'
         CERT_OU        = 'IT Infrastructure'
